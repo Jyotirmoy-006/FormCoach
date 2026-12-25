@@ -1,0 +1,16 @@
+{
+  "op": "inject_hand_sequence",
+  "tracks": [
+    {
+      "hand": "right",
+      "keyframes": [
+        {"atMs": 0,    "x": 0.55, "y": 0.6, "depthMeters": 0.45, "gesture": "open"},
+        {"atMs": 1500, "x": 0.55, "y": 0.6, "depthMeters": 0.45, "gesture": "open"},
+        {"atMs": 1900, "x": 0.55, "y": 0.6, "depthMeters": 0.45, "gesture": "pinch"},
+        {"atMs": 3000, "x": 0.50, "y": 0.55, "depthMeters": 0.40, "gesture": "pinch"},
+        {"atMs": 3400, "x": 0.50, "y": 0.55, "depthMeters": 0.40, "gesture": "open"},
+        {"atMs": 4400, "x": 0.45, "y": 0.6, "depthMeters": 0.45, "gesture": "release"}
+      ]
+    }
+  ]
+}

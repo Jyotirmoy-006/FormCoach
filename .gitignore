@@ -1,8 +1,29 @@
-Library/
-Temp/
-Logs/
-*.csproj
-*.slnx
-.vscode/Builds/
+# Python recorder
+recorder/.venv/
+recorder/models/*.task
+recorder/clips/
+__pycache__/
+*.pyc
+
+# Personal data and local evidence (body recordings, logs, screenshots)
+evidence/
+*.log
+
+# Builds
 *.apk
-*.bak
+*.aab
+**/Builds/
+
+# Node (pico-cli is installed outside the repo)
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+
+# Secrets
+.env
+*.key
+*.keystore
