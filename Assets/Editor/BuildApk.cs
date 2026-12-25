@@ -19,6 +19,7 @@ public static class BuildApk
         // PICO SDK forces ARM64 at build; the x86_64 emulator runs it via libhoudini translation.
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         EditorUserBuildSettings.buildAppBundle = false;
+        PlayerSettings.Android.forceInternetPermission = true; // Sensor Bridge (TCP)
 
         // Hands-only app: the PICO OS blocks launch ("ControllerOnly") unless the
         // manifest declares hand tracking. The PICO build processor writes
