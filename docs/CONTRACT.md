@@ -60,7 +60,7 @@ Stored under `recorder/clips/*.json`. Contains **only** 3D landmark positions an
 
 ## 2. Sensor Bridge NDJSON Stream (TCP Port `7777`)
 
-Streamed over local Wi-Fi or USB tunnel (`adb forward tcp:7777 tcp:7777`). One UTF-8 JSON object per line (`\n`-delimited):
+Streamed over local Wi-Fi or USB tunnel (the PC script listens and Unity connects; in the emulator run `adb reverse tcp:7777 tcp:7777` and connect to `127.0.0.1:7777`). One UTF-8 JSON object per line (`\n`-delimited):
 
 ```json
 {"t": 0.033, "ok": true, "world": [[0,1.62,0.03], ...33], "vis": [0.98, ...33]}
@@ -147,3 +147,14 @@ public sealed class PoseFrame
 - `confidenceThreshold`: `float` (default `0.60`; joints below are `LowConfidence` / greyed out and excluded from scoring)
 - `holdDebounceSeconds`: `float` (default `0.18`; prevents single-frame color flicker)
 - `checks[]`: each defines `id`, `label`, `metric` (`joint_angle | axis_tilt | knee_valgus | arm_level | hip_level | knee_turnout`), `joints[]`, `anchorJoint`, `sideBound`, `targetMin`, `targetMax`, `margin`, `priority` (lower = higher importance for "one tip at a time"), `tipLow`, `tipHigh`.
+
+## 5. Unity compatibility rules (engine C#)
+
+The engine is compiled by **Unity 6 (C# 9, .NET Standard 2.1 API)**, not .NET 8. `engine-tests/FormCoach.PoseEngine` builds the same sources with the same limits, so if `dotnet test` passes, Unity compiles it too.
+
+- Engine sources live in `unity/Assets/FormCoach/PoseEngine/`. Unity only compiles code inside `Assets/`.
+- No C# 10+ features: no `namespace X;`, `global using`, `record struct`, `required`, raw string literals or list patterns.
+- JSON: **Newtonsoft.Json** (ships with Unity), not System.Text.Json.
+- `init` accessors are fine (`IsExternalInit.cs` provides the missing type).
+- No `UnityEngine` references (`noEngineReferences: true`); use `System.Numerics`.
+- Clip and bridge coordinates: hip-centred metres, `+Y` up, `+Z` toward the camera. `recorder/record_clip.py` converts real MediaPipe output (`x, -y, -z`) before writing.

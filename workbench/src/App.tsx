@@ -4,24 +4,24 @@ import { CORE_JOINTS, MEDIAPIPE_TO_CORE, PoseId } from './engine/contract';
 import { DEFAULT_RULES, validateRuleSetJson } from './engine/rules';
 import { runPoseEngineUnitTests, UnitTestResult } from './engine/unitTests';
 
-import agentContextMd from '../AGENT_CONTEXT.md?raw';
-import contractMd from '../docs/CONTRACT.md?raw';
-import csProj from '../unity/PoseEngine/FormCoach.PoseEngine.csproj?raw';
-import csAsmdef from '../unity/PoseEngine/FormCoach.PoseEngine.asmdef?raw';
-import csContracts from '../unity/PoseEngine/PoseContracts.cs?raw';
-import csMath from '../unity/PoseEngine/PoseMath.cs?raw';
-import csRuleLoader from '../unity/PoseEngine/RuleLoader.cs?raw';
-import csEngine from '../unity/PoseEngine/PoseEngine.cs?raw';
-import csInputSources from '../unity/PoseEngine/InputSources.cs?raw';
-import csTests from '../unity/PoseEngine.Tests/PoseEngineTests.cs?raw';
-import csTestsProj from '../unity/PoseEngine.Tests/FormCoach.PoseEngine.Tests.csproj?raw';
-import pySchema from '../recorder/contract_schema.py?raw';
-import pyBridge from '../recorder/bridge_test.py?raw';
-import pyRecorder from '../recorder/clip_recorder.py?raw';
-import pyTests from '../recorder/test_contract.py?raw';
-import ruleSquatJson from '../unity/PoseEngine/Rules/squat.json?raw';
-import ruleWarrior2Json from '../unity/PoseEngine/Rules/warrior2.json?raw';
-import ruleTreeJson from '../unity/PoseEngine/Rules/tree.json?raw';
+import agentContextMd from '../../AGENT_CONTEXT.md?raw';
+import contractMd from '../../docs/CONTRACT.md?raw';
+import csProj from '../../engine-tests/FormCoach.PoseEngine/FormCoach.PoseEngine.csproj?raw';
+import csAsmdef from '../../unity/Assets/FormCoach/PoseEngine/FormCoach.PoseEngine.asmdef?raw';
+import csContracts from '../../unity/Assets/FormCoach/PoseEngine/PoseContracts.cs?raw';
+import csMath from '../../unity/Assets/FormCoach/PoseEngine/PoseMath.cs?raw';
+import csRuleLoader from '../../unity/Assets/FormCoach/PoseEngine/RuleLoader.cs?raw';
+import csEngine from '../../unity/Assets/FormCoach/PoseEngine/PoseEngine.cs?raw';
+import csInputSources from '../../unity/Assets/FormCoach/PoseEngine/InputSources.cs?raw';
+import csTests from '../../engine-tests/FormCoach.PoseEngine.Tests/PoseEngineTests.cs?raw';
+import csTestsProj from '../../engine-tests/FormCoach.PoseEngine.Tests/FormCoach.PoseEngine.Tests.csproj?raw';
+import pySchema from '../../recorder/contract_schema.py?raw';
+import pyBridge from '../../recorder/bridge_test.py?raw';
+import pyRecorder from '../../recorder/clip_recorder.py?raw';
+import pyTests from '../../recorder/test_contract.py?raw';
+import ruleSquatJson from '../../unity/Assets/FormCoach/PoseEngine/Rules/squat.json?raw';
+import ruleWarrior2Json from '../../unity/Assets/FormCoach/PoseEngine/Rules/warrior2.json?raw';
+import ruleTreeJson from '../../unity/Assets/FormCoach/PoseEngine/Rules/tree.json?raw';
 
 type TabId = 'overview' | 'files' | 'tests' | 'rules';
 
@@ -34,18 +34,18 @@ interface RepoFile {
 const REPO_FILES: RepoFile[] = [
   { path: 'AGENT_CONTEXT.md', group: 'Docs', content: agentContextMd },
   { path: 'docs/CONTRACT.md', group: 'Docs', content: contractMd },
-  { path: 'unity/PoseEngine/FormCoach.PoseEngine.csproj', group: 'Pure C# PoseEngine', content: csProj },
-  { path: 'unity/PoseEngine/FormCoach.PoseEngine.asmdef', group: 'Pure C# PoseEngine', content: csAsmdef },
-  { path: 'unity/PoseEngine/PoseContracts.cs', group: 'Pure C# PoseEngine', content: csContracts },
-  { path: 'unity/PoseEngine/PoseMath.cs', group: 'Pure C# PoseEngine', content: csMath },
-  { path: 'unity/PoseEngine/RuleLoader.cs', group: 'Pure C# PoseEngine', content: csRuleLoader },
-  { path: 'unity/PoseEngine/PoseEngine.cs', group: 'Pure C# PoseEngine', content: csEngine },
-  { path: 'unity/PoseEngine/InputSources.cs', group: 'Pure C# PoseEngine', content: csInputSources },
-  { path: 'unity/PoseEngine.Tests/FormCoach.PoseEngine.Tests.csproj', group: 'C# Tests', content: csTestsProj },
-  { path: 'unity/PoseEngine.Tests/PoseEngineTests.cs', group: 'C# Tests', content: csTests },
-  { path: 'unity/PoseEngine/Rules/squat.json', group: 'Rules JSON', content: ruleSquatJson },
-  { path: 'unity/PoseEngine/Rules/warrior2.json', group: 'Rules JSON', content: ruleWarrior2Json },
-  { path: 'unity/PoseEngine/Rules/tree.json', group: 'Rules JSON', content: ruleTreeJson },
+  { path: 'engine-tests/FormCoach.PoseEngine/FormCoach.PoseEngine.csproj', group: 'Pure C# PoseEngine', content: csProj },
+  { path: 'unity/Assets/FormCoach/PoseEngine/FormCoach.PoseEngine.asmdef', group: 'Pure C# PoseEngine', content: csAsmdef },
+  { path: 'unity/Assets/FormCoach/PoseEngine/PoseContracts.cs', group: 'Pure C# PoseEngine', content: csContracts },
+  { path: 'unity/Assets/FormCoach/PoseEngine/PoseMath.cs', group: 'Pure C# PoseEngine', content: csMath },
+  { path: 'unity/Assets/FormCoach/PoseEngine/RuleLoader.cs', group: 'Pure C# PoseEngine', content: csRuleLoader },
+  { path: 'unity/Assets/FormCoach/PoseEngine/PoseEngine.cs', group: 'Pure C# PoseEngine', content: csEngine },
+  { path: 'unity/Assets/FormCoach/PoseEngine/InputSources.cs', group: 'Pure C# PoseEngine', content: csInputSources },
+  { path: 'engine-tests/FormCoach.PoseEngine.Tests/FormCoach.PoseEngine.Tests.csproj', group: 'C# Tests', content: csTestsProj },
+  { path: 'engine-tests/FormCoach.PoseEngine.Tests/PoseEngineTests.cs', group: 'C# Tests', content: csTests },
+  { path: 'unity/Assets/FormCoach/PoseEngine/Rules/squat.json', group: 'Rules JSON', content: ruleSquatJson },
+  { path: 'unity/Assets/FormCoach/PoseEngine/Rules/warrior2.json', group: 'Rules JSON', content: ruleWarrior2Json },
+  { path: 'unity/Assets/FormCoach/PoseEngine/Rules/tree.json', group: 'Rules JSON', content: ruleTreeJson },
   { path: 'recorder/contract_schema.py', group: 'Python Recorder', content: pySchema },
   { path: 'recorder/bridge_test.py', group: 'Python Recorder', content: pyBridge },
   { path: 'recorder/clip_recorder.py', group: 'Python Recorder', content: pyRecorder },
@@ -214,17 +214,17 @@ export default function App() {
                     </tr>
                     <tr>
                       <td className="py-3 px-4 font-medium text-slate-900">Pure C# PoseEngine</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">unity/PoseEngine/</td>
+                      <td className="py-3 px-4 font-mono text-slate-600">unity/Assets/FormCoach/PoseEngine/</td>
                       <td className="py-3 px-4 text-slate-600">Zero UnityEngine deps, smoothing, calibration, math, rep FSM, worst-moment capture, input adapters</td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 font-medium text-slate-900">Starter Rule JSONs</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">unity/PoseEngine/Rules/</td>
+                      <td className="py-3 px-4 font-mono text-slate-600">unity/Assets/FormCoach/PoseEngine/Rules/</td>
                       <td className="py-3 px-4 text-slate-600">squat.json, warrior2.json, tree.json</td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 font-medium text-slate-900">Unit Tests (xUnit)</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">unity/PoseEngine.Tests/</td>
+                      <td className="py-3 px-4 font-mono text-slate-600">engine-tests/FormCoach.PoseEngine.Tests/</td>
                       <td className="py-3 px-4 text-slate-600">Angles, axis tilt, debounce, low-confidence, calibration, Squat reps, L/R side detect</td>
                     </tr>
                     <tr>
@@ -388,7 +388,7 @@ export default function App() {
               <h3 className="text-xs font-semibold text-slate-900">C# xUnit Execution Note</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 This environment includes <span className="font-mono">python3</span> and Node/TypeScript, but not the .NET SDK. The full xUnit project is ready at{' '}
-                <span className="font-mono">unity/PoseEngine.Tests/</span> — run <span className="font-mono">dotnet test unity/PoseEngine.Tests</span> locally to verify the C# assembly.
+                <span className="font-mono">engine-tests/FormCoach.PoseEngine.Tests/</span> — run <span className="font-mono">dotnet test engine-tests/FormCoach.PoseEngine.Tests</span> locally to verify the C# assembly.
               </p>
             </section>
           </div>

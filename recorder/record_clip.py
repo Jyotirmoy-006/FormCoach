@@ -87,8 +87,10 @@ def frame_record(result, t):
     return {
         "t": round(t, 4),
         "ok": True,
-        # Metres, origin at hip centre. MediaPipe axes: +x image right, +y down, +z away from camera.
-        "world": [[round(p.x, 4), round(p.y, 4), round(p.z, 4)] for p in world],
+        # Metres, origin at hip centre, converted to docs/CONTRACT.md axes: +Y up, +Z toward the camera.
+        # MediaPipe world axes are +y down, +z away from camera; (x, -y, -z) is a 180-degree rotation
+        # about X, so left/right are preserved.
+        "world": [[round(p.x, 4), round(-p.y, 4), round(-p.z, 4)] for p in world],
         "vis": [round(p.visibility, 3) for p in image],
     }
 
@@ -178,7 +180,7 @@ def record(args):
     clip = {
         "version": 1,
         "source": "mediapipe-pose-landmarker-full",
-        "coords": "mediapipe_world_m_x_right_y_down_z_away",
+        "coords": "hip_centred_m_y_up_z_toward_camera",
         "pose": args.pose,
         "label": args.label,
         "side": args.side,

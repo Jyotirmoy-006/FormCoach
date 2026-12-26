@@ -12,6 +12,10 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\PoseEngine\FormCoach.PoseEngine.csproj" />
+    <ProjectReference Include="..\FormCoach.PoseEngine\FormCoach.PoseEngine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Copy the real rule files next to the test binary so tests don't depend on the working directory. -->
+    <None Include="..\..\unity\Assets\FormCoach\PoseEngine\Rules\*.json" Link="Rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

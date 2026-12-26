@@ -44,9 +44,9 @@ The repository splits cleanly into two independent tracks connected by a locked 
 
 - **Track A (`pose-engine` branch — this workspace):**
   - `docs/CONTRACT.md` & `AGENT_CONTEXT.md` — shared data contracts & architecture invariants.
-  - `unity/PoseEngine/` — pure C# engine (`System.Numerics.Vector3` only, **zero `UnityEngine` graphics dependencies**).
-  - `unity/PoseEngine.Tests/` — xUnit test suite covering math, visibility filtering, debounce, calibration, rep counting, and side detection.
-  - `unity/PoseEngine/Rules/` — starter explainable rule JSONs (`squat.json`, `warrior2.json`, `tree.json`).
+  - `unity/Assets/FormCoach/PoseEngine/` — pure C# engine (`System.Numerics.Vector3` only, **zero `UnityEngine` graphics dependencies**).
+  - `engine-tests/FormCoach.PoseEngine.Tests/` — xUnit test suite covering math, visibility filtering, debounce, calibration, rep counting, and side detection.
+  - `unity/Assets/FormCoach/PoseEngine/Rules/` — starter explainable rule JSONs (`squat.json`, `warrior2.json`, `tree.json`).
   - `recorder/` — Python Sensor Bridge test server (TCP `:7777` NDJSON), Recorded Clip exporter, Teach Mode rule synthesizer, and `unittest` contract suite.
 - **Track B (`unity-app` branch — teammate):**
   - Unity 3D Spatial Mirror rig, Personal Ghost rendering, angle-range wedges, hand-pointer UI, TTS voice tips, and PICO Emulator/APK builds.
@@ -55,7 +55,7 @@ The repository splits cleanly into two independent tracks connected by a locked 
 
 1. **Recorded Clip (default for judges):** Offline, deterministic JSON clips (`version: 1`, `fps: 30`, 33 hip-centred landmarks in metres).
 2. **Simulator:** Interactive presets and sliders, always explicitly labelled *"Simulated input"*.
-3. **Sensor Bridge (TCP port `7777`):** Live NDJSON stream (`{ t, ok, world, vis }`) over Wi-Fi or `adb forward tcp:7777 tcp:7777`. Automatically falls back to the active Recorded Clip if disconnected.
+3. **Sensor Bridge (TCP port `7777`):** Live NDJSON stream (`{ t, ok, world, vis }`) over Wi-Fi or, in the emulator, `adb reverse tcp:7777 tcp:7777`. Automatically falls back to the active Recorded Clip if disconnected.
 
 > **Privacy:** Only 3D joint positions and visibility confidence scores are processed, streamed, or stored — never images or video.
 
@@ -76,22 +76,22 @@ The repository splits cleanly into two independent tracks connected by a locked 
 │   └── clips/
 │       └── squat_sample.json         # Sample 30-frame landmark-only clip
 ├── unity/
-│   ├── PoseEngine/
-│   │   ├── FormCoach.PoseEngine.csproj
-│   │   ├── FormCoach.PoseEngine.asmdef  # noEngineReferences: true
-│   │   ├── PoseContracts.cs          # CoreJoint (17), PoseFrame, DTOs, MediaPipeMapper
-│   │   ├── PoseMath.cs               # Joint angle, axis tilt, knee valgus & 5s standing calibration
-│   │   ├── RuleLoader.cs             # Strict JSON rule loader & validator
-│   │   ├── PoseEngine.cs             # Smoothing, occlusion filter, debounce, rep FSM, worst-moment capture
-│   │   ├── InputSources.cs           # IPoseInputSource (RecordedClip & Simulator)
-│   │   └── Rules/
-│   │       ├── squat.json
-│   │       ├── warrior2.json
-│   │       └── tree.json
-│   └── PoseEngine.Tests/
-│       ├── FormCoach.PoseEngine.Tests.csproj
-│       └── PoseEngineTests.cs        # xUnit verification suite
-└── src/                              # Track A browser workbench (file inspector, rule validator, test runner)
+│   └── Assets/FormCoach/PoseEngine/  # Compiled by Unity (C# 9, .NET Standard 2.1)
+│       ├── FormCoach.PoseEngine.asmdef  # noEngineReferences: true
+│       ├── PoseContracts.cs          # CoreJoint (17), PoseFrame, DTOs, MediaPipeMapper
+│       ├── PoseMath.cs               # Joint angle, axis tilt, knee valgus & 5s standing calibration
+│       ├── RuleLoader.cs             # Strict JSON rule loader & validator (Newtonsoft.Json)
+│       ├── PoseEngine.cs             # Smoothing, occlusion filter, debounce, rep FSM, worst-moment capture
+│       ├── InputSources.cs           # IPoseInputSource (RecordedClip & Simulator)
+│       ├── IsExternalInit.cs         # Enables C# 9 'init' on Unity
+│       └── Rules/
+│           ├── squat.json
+│           ├── warrior2.json
+│           └── tree.json
+├── engine-tests/                     # .NET projects OUTSIDE Unity, same C# 9 limits
+│   ├── FormCoach.PoseEngine/         # csproj that compiles the Unity sources above
+│   └── FormCoach.PoseEngine.Tests/   # xUnit verification suite
+└── workbench/                        # Track A browser workbench (file inspector, rule validator, test runner)
 ```
 
 ---
@@ -113,27 +113,28 @@ Ran 6 tests in 0.004s — OK
 python3 recorder/clip_recorder.py --pose squat --label too_shallow --view side --duration 3.0 --out recorder/clips/squat_sample.json
 
 # Generate an updated rule JSON from 3 good rep peak frames (Teach Mode)
-python3 recorder/clip_recorder.py --pose squat --teach --base-rule unity/PoseEngine/Rules/squat.json --out squat_taught.json
+python3 recorder/clip_recorder.py --pose squat --teach --base-rule unity/Assets/FormCoach/PoseEngine/Rules/squat.json --out squat_taught.json
 ```
 
 ### 3. Start the Sensor Bridge Test Server (TCP `:7777`)
 ```bash
 python3 recorder/bridge_test.py --port 7777 --fps 30
 ```
-Forward port `7777` to a connected PICO headset or emulator:
+The PC script listens and the Unity app connects to it. In the PICO emulator, let the app reach this PC, then connect to `127.0.0.1:7777`:
 ```bash
-adb forward tcp:7777 tcp:7777
+adb -s emulator-5554 reverse tcp:7777 tcp:7777
 ```
 
 ### 4. Run Pure C# PoseEngine Unit Tests (local machine with .NET 8 SDK)
 ```bash
-dotnet test unity/PoseEngine.Tests
+dotnet test engine-tests/FormCoach.PoseEngine.Tests
 ```
+The engine project builds with **C# 9 + .NET Standard 2.1**, the same limits as Unity 6, so passing here means Unity compiles it too.
 
 ### 5. Run the Track A Browser Workbench
 ```bash
-npm install
-npm run dev
+cd workbench
+bun install && bun run dev     # npm also works: npm install --legacy-peer-deps && npm run dev
 ```
 Use the workbench to browse, copy, or download every Track A file, validate edited rule JSONs, and run the 8-check Pose Engine parity suite.
 

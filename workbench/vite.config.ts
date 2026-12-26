@@ -40,6 +40,8 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // The workbench lives in workbench/ but displays files from the whole repo (?raw imports).
+      fs: { allow: [path.resolve(__dirname, '..')] },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
