@@ -1,79 +1,182 @@
-<<<<<<< HEAD
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
-
-# Run and deploy your AI Studio app
-
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/2c5a646b-0536-4ba6-bdc8-67952d8e0840
-
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
-=======
 # FormCoach
 
-A spatial form coach for workouts and yoga on PICO. Your tracked body is compared joint by joint
-with a life-size reference, with colored joints, angle arcs and spoken tips at the joint that needs fixing.
+**Spatial full-body form coaching for PICO — joint by joint, with explainable rules and worst-moment 3D replay.**
 
-Built for the **Build with AI – PICO Space Program** hackathon (Unity track), developed with AI coding agents and the PICO CLI.
+FormCoach is a submission for the **Build with AI – PICO Space Program** (Unity Track + Best Use of Agentic Workflow). It evaluates standing exercises from 3D skeletal landmarks against explainable JSON rules so users see *what* to adjust — one tip at a time — without storing video or images.
 
-> Status: early development (Phase 1 feasibility done, Phase 2 pose engine next). Not medical advice.
+---
 
-## Repository layout
+## Why FormCoach?
 
-| Folder | Contents |
-|---|---|
-| `unity/` | Unity 6000.6.12f1 project (PICO XR mode, PICO Unity SDK 6.3.x) |
-| `recorder/` | Python tools: clip recorder (MediaPipe Pose), Sensor Bridge test |
-| `tools/` | PowerShell scripts: build APK, deploy to emulator, feasibility tests |
-| `docs/` | Project plan, market research, innovation analysis |
+Home exercisers lack a clear, spatial way to compare their body to proper form:
 
-## How it works
+- **Phone apps** show a small 2D skeleton across the room.
+- **VR fitness apps** (*Supernatural*, *FitXR*) track only head and hands.
+- **Existing XR yoga/fitness apps** (*Alo Moves XR*, *Holo-Body*) display fixed instructors without measuring or correcting the user's own body.
+- In a headset, you cannot see your own knees while squatting.
 
-1. **Input** – Recorded Clip, Simulator, or Live (a PC/phone runs MediaPipe Pose and streams joints to the headset over the Sensor Bridge, TCP port 7777). Later: PICO Motion Trackers.
-2. **Pose engine** (pure C#) – joint angles, JSON rule files per exercise, per-joint status, one tip at a time, rep counting.
-3. **Spatial view** – spatial mirror, personal ghost, angle arcs, voice tips, worst-moment replay.
+FormCoach combines **full-body tracking (including legs)**, **joint-by-joint 3D comparison**, **joint-anchored feedback**, **worst-moment 3D replay**, and **explainable JSON rules** — backed by published HCI/XR research:
 
-Only joint positions are processed and stored, never images or video.
+| Research Paper | Design Principle Applied |
+| --- | --- |
+| *YouMove* (UIST 2013) | Overlaying the correct movement on the user's body doubled learning vs. video → **Personal Ghost** |
+| *Physio@Home* (CHI 2015) | Target-range angle wedges at the joint + multiple viewpoints → **Angle Arcs + Side-View Panel** |
+| *AR Motion Guidance* (arXiv:2510.00407, Oct 2025) | Optimal viewpoint depends on the exercise; less clutter helps → **Per-exercise camera view + One tip at a time** |
+| *FenceXR* (arXiv:2609.19505, Sep 2026) | 3D replay + deviation overlay lifted novice error detection from 37.5% to 64.1% → **Worst-moment 3D replay** |
 
-## Setup (Windows)
+---
 
-Requirements: Unity 6000.6.12f1 with Android Build Support, [pico-cli](https://www.npmjs.com/package/@picoxr/pico-cli) (Node 20+), PICO Emulator 6.3.x, Python 3.11.
+## MVP Standing Movements
 
-```powershell
-# Recorder / Sensor Bridge environment + pose model
-powershell -ExecutionPolicy Bypass -File tools\setup-recorder.ps1
+Floor yoga poses are intentionally avoided in-headset. The three core movements are:
 
-# Build the APK (unity\Builds\FormCoach.apk)
-powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Tag build
+| Pose | Type | Default View | Side Auto-Detect | Checks |
+| --- | --- | --- | --- | --- |
+| **`squat`** | Dynamic reps (`standing → going_down → bottom → coming_up`) | `side` | No | Knee depth, chest/torso lean, knee cave (valgus) |
+| **`warrior2`** | Static hold | `front` | Yes (front bent leg) | Front knee bend, arms level, torso vertical |
+| **`tree`** | Static balance | `front` | Yes (raised ankle) | Hips level, raised knee turnout, torso lean |
 
-# Install, launch and run a 60 s health check in the running emulator
-powershell -ExecutionPolicy Bypass -File tools\deploy.ps1
+---
+
+## Architecture (Two-Track Split)
+
+The repository splits cleanly into two independent tracks connected by a locked schema (`docs/CONTRACT.md`):
+
+- **Track A (`pose-engine` branch — this workspace):**
+  - `docs/CONTRACT.md` & `AGENT_CONTEXT.md` — shared data contracts & architecture invariants.
+  - `unity/PoseEngine/` — pure C# engine (`System.Numerics.Vector3` only, **zero `UnityEngine` graphics dependencies**).
+  - `unity/PoseEngine.Tests/` — xUnit test suite covering math, visibility filtering, debounce, calibration, rep counting, and side detection.
+  - `unity/PoseEngine/Rules/` — starter explainable rule JSONs (`squat.json`, `warrior2.json`, `tree.json`).
+  - `recorder/` — Python Sensor Bridge test server (TCP `:7777` NDJSON), Recorded Clip exporter, Teach Mode rule synthesizer, and `unittest` contract suite.
+- **Track B (`unity-app` branch — teammate):**
+  - Unity 3D Spatial Mirror rig, Personal Ghost rendering, angle-range wedges, hand-pointer UI, TTS voice tips, and PICO Emulator/APK builds.
+
+### Input Modes & Fallback Policy
+
+1. **Recorded Clip (default for judges):** Offline, deterministic JSON clips (`version: 1`, `fps: 30`, 33 hip-centred landmarks in metres).
+2. **Simulator:** Interactive presets and sliders, always explicitly labelled *"Simulated input"*.
+3. **Sensor Bridge (TCP port `7777`):** Live NDJSON stream (`{ t, ok, world, vis }`) over Wi-Fi or `adb forward tcp:7777 tcp:7777`. Automatically falls back to the active Recorded Clip if disconnected.
+
+> **Privacy:** Only 3D joint positions and visibility confidence scores are processed, streamed, or stored — never images or video.
+
+---
+
+## Repository Structure
+
+```text
+├── AGENT_CONTEXT.md                  # Track A scope, research context, and invariants
+├── README.md                         # Project overview & quickstart
+├── docs/
+│   └── CONTRACT.md                   # Locked Recorded Clip v1, TCP :7777 NDJSON, and PoseFrame contract
+├── recorder/
+│   ├── contract_schema.py            # Shared MediaPipe 33-landmark schema, validators & Teach Mode synthesizer
+│   ├── bridge_test.py                # TCP port 7777 NDJSON streaming test server (30 FPS)
+│   ├── clip_recorder.py              # CLI Recorded Clip v1 exporter + --teach rule generator
+│   ├── test_contract.py              # Automated Python unittest suite
+│   └── clips/
+│       └── squat_sample.json         # Sample 30-frame landmark-only clip
+├── unity/
+│   ├── PoseEngine/
+│   │   ├── FormCoach.PoseEngine.csproj
+│   │   ├── FormCoach.PoseEngine.asmdef  # noEngineReferences: true
+│   │   ├── PoseContracts.cs          # CoreJoint (17), PoseFrame, DTOs, MediaPipeMapper
+│   │   ├── PoseMath.cs               # Joint angle, axis tilt, knee valgus & 5s standing calibration
+│   │   ├── RuleLoader.cs             # Strict JSON rule loader & validator
+│   │   ├── PoseEngine.cs             # Smoothing, occlusion filter, debounce, rep FSM, worst-moment capture
+│   │   ├── InputSources.cs           # IPoseInputSource (RecordedClip & Simulator)
+│   │   └── Rules/
+│   │       ├── squat.json
+│   │       ├── warrior2.json
+│   │       └── tree.json
+│   └── PoseEngine.Tests/
+│       ├── FormCoach.PoseEngine.Tests.csproj
+│       └── PoseEngineTests.cs        # xUnit verification suite
+└── src/                              # Track A browser workbench (file inspector, rule validator, test runner)
 ```
 
-The scripts contain machine-specific paths (Unity editor, emulator, pico-cli) at the top; adjust them for your machine.
+---
 
-### Sensor Bridge test
-```powershell
-adb -s emulator-5554 forward tcp:7777 tcp:7777
-recorder\.venv\Scripts\python.exe recorder\bridge_test.py --seconds 10
+## Quickstart
+
+### 1. Run Python Contract Tests
+```bash
+python3 -m unittest discover -s recorder -p "test_*.py" -v
+```
+Latest verified result:
+```text
+Ran 6 tests in 0.004s — OK
 ```
 
-## Notes
-- The PICO SDK forces ARM64; the x86_64 emulator runs it through translation.
-- The build sets hand tracking to *HandsOnly*; otherwise PICO OS blocks launch as "controller only".
-- Third-party: Google MediaPipe (Apache-2.0), PICO Unity SDK (per its license), Unity packages (Unity Companion License).
+### 2. Export a Sample Recorded Clip or Run Teach Mode
+```bash
+# Export a 3-second landmark-only clip (schema v1)
+python3 recorder/clip_recorder.py --pose squat --label too_shallow --view side --duration 3.0 --out recorder/clips/squat_sample.json
+
+# Generate an updated rule JSON from 3 good rep peak frames (Teach Mode)
+python3 recorder/clip_recorder.py --pose squat --teach --base-rule unity/PoseEngine/Rules/squat.json --out squat_taught.json
+```
+
+### 3. Start the Sensor Bridge Test Server (TCP `:7777`)
+```bash
+python3 recorder/bridge_test.py --port 7777 --fps 30
+```
+Forward port `7777` to a connected PICO headset or emulator:
+```bash
+adb forward tcp:7777 tcp:7777
+```
+
+### 4. Run Pure C# PoseEngine Unit Tests (local machine with .NET 8 SDK)
+```bash
+dotnet test unity/PoseEngine.Tests
+```
+
+### 5. Run the Track A Browser Workbench
+```bash
+npm install
+npm run dev
+```
+Use the workbench to browse, copy, or download every Track A file, validate edited rule JSONs, and run the 8-check Pose Engine parity suite.
+
+---
+
+## Shared Data Contract Snapshot
+
+**Recorded Clip JSON (`version: 1`)**
+```json
+{
+  "version": 1,
+  "source": "mediapipe-pose-landmarker-full",
+  "pose": "squat",
+  "label": "too_shallow",
+  "side": "none",
+  "view": "side",
+  "fps": 30,
+  "joints": ["nose", "...33 MediaPipe landmark names"],
+  "frames": [
+    { "t": 0.033, "ok": true, "world": [[0.0, 1.62, 0.03], "...33 [x,y,z] metres"], "vis": [0.98, "...33 floats"] }
+  ]
+}
+```
+
+**Sensor Bridge NDJSON Line (TCP `:7777`)**
+```json
+{"t":0.033,"ok":true,"world":[[0.0,1.62,0.03],"...33"],"vis":[0.98,"...33"]}
+```
+
+See [`docs/CONTRACT.md`](docs/CONTRACT.md) for the complete 33 → 17 core joint mapping, rule JSON constraints, and fallback behavior.
+
+---
+
+## Target Milestones
+
+- **20 Jan:** Should-tier cut-off
+- **25 Jan:** Feature freeze
+- **31 Jan:** Target submission *(Deadline: 1 Feb 2027, 12:00 PT)*
+
+> **Agentic Workflow Submission:** Keep AI coding agent chat logs saved in a shared folder for the *Best Use of Agentic Workflow* category.
+
+---
 
 ## License
-TBD.
->>>>>>> eeb9d12e6ee24615de50a83b8881a8c27147fcfa
+
+Apache-2.0
