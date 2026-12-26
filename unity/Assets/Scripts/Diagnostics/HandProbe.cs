@@ -1,22 +1,26 @@
 using System.Collections.Generic;
+using ByteDance.PICO.XR;
 using UnityEngine;
 using UnityEngine.XR.Hands;
 
 namespace FormCoach.Diagnostics
 {
-    // Phase 1 probe: do tracked hand joints and pinches reach the app in the emulator?
-    // Logs to logcat with tag "[HandProbe]". Also shows a test cube 0.45 m ahead:
-    // it turns green while either index fingertip touches it (poke) and yellow while pinching.
+    // Phase 1/4 probe: do tracked hands and pinches reach the app in the emulator?
+    // Reads BOTH paths and logs them (logcat tag "[HandProbe]"):
+    //   native = PICO PXR_HandTracking API (what the PICO-native PXR_Hand prefabs use)
+    //   xrh    = Unity XRHandSubsystem ("PICO Hands")
+    // A test cube 0.45 m ahead turns yellow while a native pinch is active and green on index-tip poke.
     public class HandProbe : MonoBehaviour
     {
         const string Tag = "[HandProbe]";
-        const float PinchOn = 0.02f, PinchOff = 0.035f; // metres, with hysteresis
-        XRHandSubsystem _hands;
-        readonly bool[] _pinching = new bool[2];
-        int _pinchCount, _pokeCount;
+        XRHandSubsystem _xrh;
+        readonly bool[] _pinch = new bool[2];
+        int _pinches, _pokes;
         bool _poking;
         float _nextLog;
         Renderer _cube;
+        HandJointLocations _joints = new HandJointLocations();
+        HandAimState _aim = new HandAimState();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() => new GameObject("HandProbe").AddComponent<HandProbe>();
@@ -31,56 +35,62 @@ namespace FormCoach.Diagnostics
             var shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader != null) _cube.material = new Material(shader);
             SetColor(Color.grey);
+            Debug.Log($"{Tag} start activeInput={SafeActive()}");
         }
 
         void Update()
         {
-            if (_hands == null || !_hands.running)
+            string native = "", xrh = "";
+            bool anyPinch = false, anyPoke = false;
+            var bounds = _cube.bounds;
+
+            for (int i = 0; i < 2; i++)
+            {
+                var type = i == 0 ? HandType.HandLeft : HandType.HandRight;
+                string side = i == 0 ? "L" : "R";
+                bool gotAim = PXR_HandTracking.GetAimState(type, ref _aim);
+                bool computed = gotAim && (_aim.aimStatus & HandAimStatus.AimComputed) != 0;
+                bool pinch = computed && (_aim.aimStatus & HandAimStatus.AimIndexPinching) != 0;
+                bool gotJoints = PXR_HandTracking.GetJointLocations(type, ref _joints);
+                bool active = gotJoints && _joints.isActive != 0;
+
+                if (pinch && !_pinch[i]) { _pinches++; Debug.Log($"{Tag} PINCH_START hand={side} (native)"); }
+                if (!pinch && _pinch[i]) Debug.Log($"{Tag} PINCH_END hand={side} (native)");
+                _pinch[i] = pinch;
+                anyPinch |= pinch;
+
+                string tip = "-";
+                if (active && _joints.jointLocations != null && _joints.jointLocations.Length > (int)HandJoint.JointIndexTip)
+                {
+                    var p = _joints.jointLocations[(int)HandJoint.JointIndexTip].pose.Position.ToVector3();
+                    tip = $"({p.x:0.00},{p.y:0.00},{p.z:0.00})";
+                    if (bounds.Contains(p)) anyPoke = true;
+                }
+                native += $" {side}[aim={(gotAim ? (computed ? "ok" : "nc") : "x")} joints={(gotJoints ? (active ? "active" : "inactive") : "x")} pinch={pinch} tip={tip}]";
+            }
+
+            if (_xrh == null || !_xrh.running)
             {
                 var list = new List<XRHandSubsystem>();
                 SubsystemManager.GetSubsystems(list);
-                _hands = list.Find(s => s.running);
-                if (_hands == null) { LogEvery($"no running XRHandSubsystem (found {list.Count})"); return; }
-                Debug.Log($"{Tag} subsystem={_hands.subsystemDescriptor.id}");
+                _xrh = list.Find(s => s.running);
             }
+            if (_xrh != null)
+                xrh = $"L={(_xrh.leftHand.isTracked ? "tracked" : "lost")} R={(_xrh.rightHand.isTracked ? "tracked" : "lost")}";
+            else xrh = "none";
 
-            bool anyPinch = false, anyPoke = false;
-            var cubeBounds = _cube.bounds;
-            string state = "";
-            for (int i = 0; i < 2; i++)
-            {
-                var hand = i == 0 ? _hands.leftHand : _hands.rightHand;
-                string side = i == 0 ? "L" : "R";
-                if (!hand.isTracked) { state += $" {side}=lost"; _pinching[i] = false; continue; }
-
-                if (hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb) &&
-                    hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var index))
-                {
-                    float d = Vector3.Distance(thumb.position, index.position);
-                    bool was = _pinching[i];
-                    _pinching[i] = was ? d < PinchOff : d < PinchOn;
-                    if (_pinching[i] && !was) { _pinchCount++; Debug.Log($"{Tag} PINCH_START hand={side} d={d * 100:0.0}cm"); }
-                    if (!_pinching[i] && was) Debug.Log($"{Tag} PINCH_END hand={side}");
-                    anyPinch |= _pinching[i];
-                    // Hand joint poses are relative to the XR origin; the origin sits at world zero here.
-                    if (cubeBounds.Contains(index.position)) anyPoke = true;
-                    state += $" {side}=ok pinch={d * 100:0.0}cm tip=({index.position.x:0.00},{index.position.y:0.00},{index.position.z:0.00})";
-                }
-                else state += $" {side}=tracked-no-joints";
-            }
-
-            if (anyPoke && !_poking) { _pokeCount++; Debug.Log($"{Tag} POKE_START"); }
+            if (anyPoke && !_poking) { _pokes++; Debug.Log($"{Tag} POKE_START (native index tip)"); }
             _poking = anyPoke;
             SetColor(anyPoke ? Color.green : anyPinch ? Color.yellow : Color.grey);
-            LogEvery($"{state.Trim()} pinches={_pinchCount} pokes={_pokeCount}");
+
+            if (Time.unscaledTime >= _nextLog)
+            {
+                _nextLog = Time.unscaledTime + 2f;
+                Debug.Log($"{Tag} active={SafeActive()} native:{native} | xrh:{xrh} | pinches={_pinches} pokes={_pokes}");
+            }
         }
 
-        void LogEvery(string msg)
-        {
-            if (Time.unscaledTime < _nextLog) return;
-            _nextLog = Time.unscaledTime + 2f;
-            Debug.Log($"{Tag} {msg}");
-        }
+        static string SafeActive() { try { return PXR_HandTracking.GetActiveInputDevice().ToString(); } catch (System.Exception e) { return "err:" + e.GetType().Name; } }
 
         void SetColor(Color c)
         {

@@ -1,0 +1,16 @@
+{
+    "name": "FormCoach.App",
+    "rootNamespace": "FormCoach.App",
+    "references": [
+        "FormCoach.PoseEngine"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

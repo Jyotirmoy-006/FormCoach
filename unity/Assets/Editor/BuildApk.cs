@@ -30,6 +30,9 @@ public static class BuildApk
         EditorUtility.SetDirty(pico);
         AssetDatabase.SaveAssets();
 
+        // Pack every rule JSON into the APK (Resources/FormCoachRuleLibrary.asset).
+        FormCoach.App.Editor.RuleLibraryBuilder.Sync();
+
         Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
 
         var scenes = System.Array.ConvertAll(
