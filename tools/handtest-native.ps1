@@ -17,6 +17,8 @@ $o += "mode: " + (((cmd /c "`"$py`" `"$client`" mode eye_hand 2>&1") -join ' ') 
 Start-Sleep 4
 cmd /c "`"$cli`" app launch com.formcoach.app -d emulator-5554 > NUL 2>&1"
 Start-Sleep 8
+# Switching to eye_hand opens the PICO system home overlay on top of the app; Back closes it.
+if ((Top) -ne 'APP') { & $adb -s emulator-5554 shell input keyevent KEYCODE_BACK 2>&1 | Out-Null; Start-Sleep 2 }
 $o += "top before: " + (Top)
 & $adb -s emulator-5554 logcat -c 2>&1 | Out-Null
 Start-Sleep 3
