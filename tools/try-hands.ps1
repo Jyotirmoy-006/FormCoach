@@ -23,17 +23,21 @@ if (-not $NoInstall) {
     Write-Host "Installing APK..." -ForegroundColor Cyan
     cmd /c "`"$cli`" app install `"$apk`" -r -g -d emulator-5554" | Select-Object -Last 1
 }
-Write-Host "Switching emulator to hand mode..." -ForegroundColor Cyan
-cmd /c "`"$py`" `"$client`" mode eye_hand > NUL 2>&1"
-Start-Sleep 3
+# Launch FIRST: launching the app resets the emulator to controller mode.
+Write-Host "Launching FormCoach..." -ForegroundColor Cyan
 cmd /c "`"$cli`" app launch com.formcoach.app -d emulator-5554 > NUL 2>&1"
 Start-Sleep 6
-if ((Top) -ne 'APP') { & $adb -s emulator-5554 shell input keyevent KEYCODE_BACK 2>&1 | Out-Null; Start-Sleep 2 }
+Write-Host "Switching emulator to hand mode..." -ForegroundColor Cyan
+cmd /c "`"$py`" `"$client`" mode eye_hand > NUL 2>&1"
+Start-Sleep 4
+# The mode switch can open the PICO home overlay. Pressing Back automatically is unsafe
+# (if the app is already in front it opens "Back to Home - leave app?"), so ask the user instead.
+if ((Top) -ne 'APP') { Write-Host "A PICO overlay is covering the app: click the X (or Cancel) in the emulator." -ForegroundColor Yellow }
 Write-Host ("FormCoach in front: " + ((Top) -eq 'APP')) -ForegroundColor Green
 
 # Live log window: only the lines that matter for the hand test.
 $watch = "& '$adb' -s emulator-5554 logcat -c; Write-Host 'Live hand log (Ctrl+C to stop)' -ForegroundColor Cyan; " +
-         "& '$adb' -s emulator-5554 logcat -v time -s Unity | Select-String -Pattern 'HandProbe' | ForEach-Object { " +
+         "& '$adb' -s emulator-5554 logcat -v time -s Unity | Select-String -Pattern '\[HandProbe\]' | ForEach-Object { " +
          "`$l = `$_.Line; `$m = `$l.Substring(`$l.IndexOf('[HandProbe]')); " +
          "if (`$m -match 'PINCH_START|POKE_START') { Write-Host `$m -ForegroundColor Yellow } elseif (`$m -match 'PINCH_END') { Write-Host `$m -ForegroundColor DarkYellow } else { Write-Host `$m } }"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $watch
