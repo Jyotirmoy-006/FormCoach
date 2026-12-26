@@ -1,0 +1,141 @@
+using FormCoach.PoseEngine;
+using UnityEngine;
+using NVec3 = System.Numerics.Vector3;
+
+namespace FormCoach.App
+{
+    /// <summary>
+    /// Draws one body: 17 joint spheres + bones, joints coloured by engine status.
+    /// Input frames use the contract space (+Y up, +Z toward the camera, right-handed);
+    /// they are shown as the camera saw them, or mirrored (Spatial Mirror) when <see cref="mirror"/> is set.
+    /// Feet are kept on the figure's floor, so hip-centred and floor-based data both stand correctly.
+    /// </summary>
+    public sealed class PoseFigure : MonoBehaviour
+    {
+        public bool mirror = true;
+        public float jointRadius = 0.035f;
+        public float boneRadius = 0.014f;
+
+        static readonly (CoreJoint a, CoreJoint b)[] Bones =
+        {
+            (CoreJoint.LeftShoulder, CoreJoint.RightShoulder),
+            (CoreJoint.LeftShoulder, CoreJoint.LeftElbow), (CoreJoint.LeftElbow, CoreJoint.LeftWrist),
+            (CoreJoint.RightShoulder, CoreJoint.RightElbow), (CoreJoint.RightElbow, CoreJoint.RightWrist),
+            (CoreJoint.LeftShoulder, CoreJoint.LeftHip), (CoreJoint.RightShoulder, CoreJoint.RightHip),
+            (CoreJoint.LeftHip, CoreJoint.RightHip),
+            (CoreJoint.LeftHip, CoreJoint.LeftKnee), (CoreJoint.LeftKnee, CoreJoint.LeftAnkle),
+            (CoreJoint.RightHip, CoreJoint.RightKnee), (CoreJoint.RightKnee, CoreJoint.RightAnkle),
+            (CoreJoint.LeftAnkle, CoreJoint.LeftFootIndex), (CoreJoint.RightAnkle, CoreJoint.RightFootIndex),
+            (CoreJoint.LeftAnkle, CoreJoint.LeftHeel), (CoreJoint.RightAnkle, CoreJoint.RightHeel),
+        };
+
+        public static readonly Color Green = new Color(0.20f, 0.85f, 0.45f);
+        public static readonly Color Yellow = new Color(1.00f, 0.78f, 0.20f);
+        public static readonly Color Red = new Color(0.95f, 0.25f, 0.25f);
+        public static readonly Color Grey = new Color(0.55f, 0.57f, 0.60f);
+        static readonly Color BoneColor = new Color(0.85f, 0.88f, 0.92f);
+
+        Transform[] _joints;
+        Transform[] _bones;
+        Renderer[] _jointRenderers;
+        MaterialPropertyBlock _mpb;
+        Transform _head;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        void Awake()
+        {
+            _mpb = new MaterialPropertyBlock();
+            var mat = CreateMaterial();
+            _joints = new Transform[PoseFrame.CoreJointCount];
+            _jointRenderers = new Renderer[PoseFrame.CoreJointCount];
+            for (int i = 0; i < _joints.Length; i++)
+            {
+                var s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(s.GetComponent<Collider>());
+                s.name = ((CoreJoint)i).ToString();
+                s.transform.SetParent(transform, false);
+                float r = (CoreJoint)i == CoreJoint.Nose ? jointRadius * 2.6f : jointRadius * 2f;
+                s.transform.localScale = Vector3.one * r;
+                var rend = s.GetComponent<Renderer>();
+                rend.sharedMaterial = mat;
+                _joints[i] = s.transform;
+                _jointRenderers[i] = rend;
+            }
+            _bones = new Transform[Bones.Length];
+            for (int i = 0; i < Bones.Length; i++)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(c.GetComponent<Collider>());
+                c.name = $"Bone_{Bones[i].a}_{Bones[i].b}";
+                c.transform.SetParent(transform, false);
+                var rend = c.GetComponent<Renderer>();
+                rend.sharedMaterial = mat;
+                SetColor(rend, BoneColor);
+                _bones[i] = c.transform;
+            }
+        }
+
+        static Material CreateMaterial()
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit")
+                         ?? Shader.Find("Universal Render Pipeline/Unlit")
+                         ?? Shader.Find("Standard");
+            var m = new Material(shader);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.35f);
+            return m;
+        }
+
+        void SetColor(Renderer r, Color c)
+        {
+            _mpb.Clear();
+            _mpb.SetColor(BaseColor, c);
+            _mpb.SetColor(ColorId, c);
+            r.SetPropertyBlock(_mpb);
+        }
+
+        /// <summary>Local position of a contract-space point on this figure (before floor offset).</summary>
+        Vector3 ToLocal(NVec3 p) => new Vector3(mirror ? -p.X : p.X, p.Y, -p.Z);
+
+        public void Show(PoseFrame frame, JointStatus[] statuses)
+        {
+            if (frame == null) return;
+            float floor = float.MaxValue;
+            foreach (var j in new[] { CoreJoint.LeftAnkle, CoreJoint.RightAnkle, CoreJoint.LeftHeel, CoreJoint.RightHeel, CoreJoint.LeftFootIndex, CoreJoint.RightFootIndex })
+                floor = Mathf.Min(floor, frame[j].Position.Y);
+            var lift = new Vector3(0f, -floor + jointRadius, 0f);
+
+            for (int i = 0; i < _joints.Length; i++)
+            {
+                _joints[i].localPosition = ToLocal(frame.Joints[i].Position) + lift;
+                var st = statuses != null && i < statuses.Length ? statuses[i] : JointStatus.Green;
+                SetColor(_jointRenderers[i], ColorFor(st));
+            }
+            for (int i = 0; i < Bones.Length; i++)
+            {
+                var a = _joints[(int)Bones[i].a].localPosition;
+                var b = _joints[(int)Bones[i].b].localPosition;
+                var t = _bones[i];
+                var d = b - a;
+                float len = d.magnitude;
+                t.localPosition = (a + b) * 0.5f;
+                t.localRotation = len > 1e-5f ? Quaternion.FromToRotation(Vector3.up, d / len) : Quaternion.identity;
+                t.localScale = new Vector3(boneRadius * 2f, len * 0.5f, boneRadius * 2f);
+            }
+        }
+
+        /// <summary>World position of a joint as currently drawn (for tips and arcs).</summary>
+        public Vector3 JointWorld(CoreJoint j) => _joints[(int)j].position;
+
+        public static Color ColorFor(JointStatus s)
+        {
+            switch (s)
+            {
+                case JointStatus.Yellow: return Yellow;
+                case JointStatus.Red: return Red;
+                case JointStatus.LowConfidence: return Grey;
+                default: return Green;
+            }
+        }
+    }
+}
