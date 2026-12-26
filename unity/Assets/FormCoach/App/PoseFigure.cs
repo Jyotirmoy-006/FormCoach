@@ -127,6 +127,9 @@ namespace FormCoach.App
         /// <summary>World position of a joint as currently drawn (for tips and arcs).</summary>
         public Vector3 JointWorld(CoreJoint j) => _joints[(int)j].position;
 
+        /// <summary>Position of a joint as currently drawn, in this figure's local space.</summary>
+        public Vector3 JointLocal(CoreJoint j) => _joints[(int)j].localPosition;
+
         public static Color ColorFor(JointStatus s)
         {
             switch (s)

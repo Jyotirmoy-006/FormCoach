@@ -25,7 +25,7 @@ namespace FormCoach.App
             bg.name = "Background";
             bg.transform.SetParent(transform, false);
             bg.transform.localPosition = new Vector3(0f, 0f, 0.01f);
-            bg.transform.localScale = new Vector3(1.25f, 0.46f, 1f);
+            bg.transform.localScale = new Vector3(1.45f, 0.46f, 1f);
             var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
             var m = new Material(shader);
             var c = new Color(0.06f, 0.09f, 0.13f, 1f);
@@ -33,10 +33,10 @@ namespace FormCoach.App
             bg.GetComponent<Renderer>().sharedMaterial = m;
             _background = bg.transform;
 
-            _title = MakeText("Title", new Vector3(-0.58f, 0.19f, 0f), 0.0105f, TextAnchor.UpperLeft, Color.white, FontStyle.Bold);
-            _badge = MakeText("Badge", new Vector3(0.58f, -0.14f, 0f), 0.0075f, TextAnchor.UpperRight, new Color(1f, 0.78f, 0.2f), FontStyle.Bold);
-            _tip = MakeText("Tip", new Vector3(-0.58f, 0.07f, 0f), 0.0085f, TextAnchor.UpperLeft, new Color(0.95f, 0.95f, 0.95f), FontStyle.Normal);
-            _stats = MakeText("Stats", new Vector3(-0.58f, -0.14f, 0f), 0.0075f, TextAnchor.UpperLeft, new Color(0.7f, 0.78f, 0.86f), FontStyle.Normal);
+            _title = MakeText("Title", new Vector3(-0.68f, 0.19f, 0f), 0.0092f, TextAnchor.UpperLeft, Color.white, FontStyle.Bold);
+            _badge = MakeText("Badge", new Vector3(0.68f, -0.14f, 0f), 0.0075f, TextAnchor.UpperRight, new Color(1f, 0.78f, 0.2f), FontStyle.Bold);
+            _tip = MakeText("Tip", new Vector3(-0.68f, 0.07f, 0f), 0.0085f, TextAnchor.UpperLeft, new Color(0.95f, 0.95f, 0.95f), FontStyle.Normal);
+            _stats = MakeText("Stats", new Vector3(-0.68f, -0.14f, 0f), 0.0075f, TextAnchor.UpperLeft, new Color(0.7f, 0.78f, 0.86f), FontStyle.Normal);
         }
 
         TextMesh MakeText(string name, Vector3 pos, float size, TextAnchor anchor, Color color, FontStyle style)
@@ -61,7 +61,7 @@ namespace FormCoach.App
         {
             _title.text = title;
             _badge.text = badge;
-            _tip.text = Wrap(tip, 46);
+            _tip.text = Wrap(tip, 54);
             _tip.color = tipColor;
             _stats.text = stats;
         }

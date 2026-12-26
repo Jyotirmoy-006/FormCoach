@@ -24,6 +24,7 @@ namespace FormCoach.App
         RuleLibrary _rules;
         PoseFigure _figure;
         PoseFigure _sideFigure;
+        ArcOverlay _arc, _sideArc;
         InfoPanel _panel;
         Engine _engine;
         readonly List<Segment> _program = new List<Segment>();
@@ -65,6 +66,9 @@ namespace FormCoach.App
             label.anchor = TextAnchor.UpperCenter; label.color = new Color(0.75f, 0.8f, 0.88f);
             label.text = "SIDE VIEW";
             label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+
+            _arc = ArcOverlay.Attach(_figure);
+            _sideArc = ArcOverlay.Attach(_sideFigure);
 
             _panel = InfoPanel.Create(stage, new Vector3(0f, 2.15f, 0f));
             NextSegment();
@@ -116,6 +120,13 @@ namespace FormCoach.App
             _sideFigure.Show(frame, eval.JointStatuses);
 
             var tip = eval.ActiveTip;
+            RuleCheck tipCheck = null;
+            if (tip != null)
+                foreach (var c in rule.Checks)
+                    if (c.Id == tip.CheckId) { tipCheck = c; break; }
+            if (tipCheck != null) { _arc.Show(tip, tipCheck); _sideArc.Show(tip, tipCheck); }
+            else { _arc.Hide(); _sideArc.Hide(); }
+
             string tipText = tip != null ? tip.Tip : "Good form - keep it up!";
             Color tipColor = tip == null ? PoseFigure.Green : PoseFigure.ColorFor(tip.Status);
             string stats = rule.Type == "dynamic"
