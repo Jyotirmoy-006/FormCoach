@@ -26,6 +26,7 @@ namespace FormCoach.App
         PoseFigure _sideFigure;
         ArcOverlay _arc, _sideArc;
         InfoPanel _panel;
+        VoiceCoach _voice;
         Engine _engine;
         readonly List<Segment> _program = new List<Segment>();
         readonly SimulatorSettings _sim = new SimulatorSettings();
@@ -71,6 +72,7 @@ namespace FormCoach.App
             _sideArc = ArcOverlay.Attach(_sideFigure);
 
             _panel = InfoPanel.Create(stage, new Vector3(0f, 2.15f, 0f));
+            _voice = gameObject.AddComponent<VoiceCoach>();
             NextSegment();
         }
 
@@ -100,6 +102,7 @@ namespace FormCoach.App
             var seg = _program[_segment];
             _sim.Pose = seg.Pose;
             _engine = new Engine();
+            _voice?.OnPoseChanged();
             Debug.Log($"[FormCoach] segment {_segment}: {seg.Pose} - {seg.Label}");
         }
 
@@ -126,6 +129,7 @@ namespace FormCoach.App
                     if (c.Id == tip.CheckId) { tipCheck = c; break; }
             if (tipCheck != null) { _arc.Show(tip, tipCheck); _sideArc.Show(tip, tipCheck); }
             else { _arc.Hide(); _sideArc.Hide(); }
+            _voice?.Process(eval);
 
             string tipText = tip != null ? tip.Tip : "Good form - keep it up!";
             Color tipColor = tip == null ? PoseFigure.Green : PoseFigure.ColorFor(tip.Status);
