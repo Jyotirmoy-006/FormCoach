@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FormCoach – Research on Similar Apps and Software</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1d2330; font-size: 10.3pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4px; color: #0f3d5e; }
+  h2 { font-size: 14.5pt; color: #0f3d5e; border-bottom: 2px solid #2a9d8f; padding-bottom: 3px; margin: 20px 0 9px; page-break-after: avoid; }
+  h3 { font-size: 11.3pt; color: #264653; margin: 13px 0 5px; page-break-after: avoid; }
+  p { margin: 4px 0 8px; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.1pt; }
+  tr { page-break-inside: avoid; }
+  th { background: #264653; color: #fff; text-align: left; padding: 5px 6px; font-weight: 600; }
+  td { border-bottom: 1px solid #d9dee5; padding: 5px 6px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fa; }
+  .sub { color: #3d5a6c; font-size: 12pt; margin-bottom: 12px; }
+  .box { border: 1px solid #cfd8e0; border-left: 4px solid #2a9d8f; background: #f7fbfa; padding: 8px 12px; margin: 8px 0 12px; border-radius: 3px; page-break-inside: avoid; }
+  .warn { border-left-color: #e76f51; background: #fff7f4; }
+  .yes { color: #1f7a4d; font-weight: 600; }
+  .no { color: #b23a2b; font-weight: 600; }
+  .part { color: #a26a00; font-weight: 600; }
+  .small { font-size: 8.6pt; color: #5a6675; }
+  .pb { page-break-before: always; }
+  a { color: #1b5e8a; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<h1>Research: apps and software similar to FormCoach</h1>
+<div class="sub">What already exists, what it does and doesn't do, and where FormCoach fits · 24 Dec 2026</div>
+
+<div class="box">
+<b>Summary.</b> Each part of FormCoach already exists somewhere:
+<ul>
+  <li>Camera-based form correction is common on phones, and one product has clinical validation.</li>
+  <li>Life-size 3D instructors already exist in Meta Quest apps.</li>
+  <li>Research has already tested ghost avatars and 3D movement replays.</li>
+</ul>
+We found <b>no product that combines all three</b>: measuring the user's full body (including legs), comparing it joint by joint to a life-size reference in 3D, and attaching the feedback to the joint. We also found <b>no form-correction app of this kind on PICO</b>.
+<p style="margin-top:6px">So FormCoach should be pitched as <b>a new combination on a new platform, backed by research evidence</b>. It is not a "first ever" idea, and our earlier plan overstated this.</p>
+</div>
+
+<!-- 1 -->
+<h2>1. Phone, tablet and laptop AI coaches (camera-based)</h2>
+<p>The biggest and most mature group. They all use a normal camera and pose estimation.</p>
+<table>
+  <tr><th style="width:17%">Product</th><th style="width:42%">What it does</th><th>Gaps compared to FormCoach</th></tr>
+  <tr><td><b>Kaia Health</b> (Motion Coach)</td><td>Digital physiotherapy for back, hip and knee pain. Gives real-time exercise corrections from the phone camera, works offline, no wearables. A peer-reviewed study (JMIR) found its corrections agreed with physiotherapists about as well as physiotherapists agreed with each other.</td><td>Medical focus. Flat screen. No 3D reference body. <i>Strong evidence that camera-based correction works.</i></td></tr>
+  <tr><td><b>Kemtai</b></td><td>Turns a phone, tablet or laptop into a motion-tracking tool for physio and fitness. Counts reps and reports each session. Sold as a platform for businesses.</td><td>Flat screen, B2B focus, no spatial view.</td></tr>
+  <tr><td><b>Zenia</b></td><td>One of the first AI yoga assistants (around 2019). Tracks about 16 joints with the front camera and gives voice corrections, so the user doesn't need to watch the screen.</td><td>2D only. Voice-first design is a good lesson for us.</td></tr>
+  <tr><td><b>Onyx</b></td><td>Camera app that counted reps, corrected form and gave real-time audio feedback. Acquired by Cure.fit (India) in 2021 to add camera tracking to its workouts.</td><td>Flat screen. Shows that big fitness platforms value this technology.</td></tr>
+  <tr><td><b>Yoga AI</b> (iOS)</td><td>Draws a wireframe on the user and, after the exercise, shows it next to the ideal wireframe with written feedback.</td><td><b>Closest phone app to our side-by-side idea</b>, but 2D, after the exercise, and from one angle.</td></tr>
+  <tr><td>Newer apps: <b>Yogin, Lifty AI, GymBro, PozeFit, Musclo, MotionFit, Yoga Pose Corrector</b></td><td>Real-time form tips, rep counting, voice cues and form scores (e.g. PozeFit gives a 0–100 score per set). MotionFit notes that feedback depends on what the camera can see.</td><td>A crowded, similar market. Competing here on a phone would be hard.</td></tr>
+</table>
+
+<!-- 2 -->
+<h2>2. XR / VR fitness and yoga apps</h2>
+<table>
+  <tr><th style="width:17%">Product</th><th style="width:42%">What it does</th><th>Gaps compared to FormCoach</th></tr>
+  <tr><td><b>Alo Moves XR</b> (Meta Quest, Oct 2024)</td><td>Mixed-reality yoga, Pilates and meditation. Life-size volumetric (3D-captured) instructors in your room. You can walk around the instructor to see a pose from another angle, or place a smaller copy nearby. Subscription (about $9.99/month at launch).</td><td><b>Very close on the "life-size coach you can walk around" idea.</b> Reviews describe it as bringing a studio to you, without controllers or advanced tracking. We found no reliable source saying it measures and corrects the user's own form. One blog claims it does, but this is not confirmed.</td></tr>
+  <tr><td><b>Holo-Body: Yoga + Anatomy</b> (Quest, phone AR, 2026)</td><td>A life-size anatomical hologram (skin, muscles, skeleton) stands on your mat in the chosen pose. You can walk around it and look inside. Sold with a yoga mat with printed alignment cues.</td><td>Teaches what correct alignment looks like, but we found no evidence that it tracks or scores the user's body.</td></tr>
+  <tr><td><b>Yogasphere</b> (Quest 3)</td><td>Claims AI pose analysis with real-time feedback on yoga form, balance and flexibility.</td><td><b>Closest stated competitor.</b> Claims are from its own website and not verified. Quest 3's built-in tracking measures the upper body; legs are AI-generated, not measured (see 2.1), so lower-body correction would be limited.</td></tr>
+  <tr><td><b>Supernatural, FitXR</b></td><td>Large, motivating cardio and class libraries.</td><td>Built around head and hand movement. Reports note that Quest 2 captures only head and hands. Not posture correction.</td></tr>
+  <tr><td><b>Fit Squat XR, Squat Fit Hopper</b> (Quest)</td><td>Rhythm games where you squat to pass obstacles.</td><td>Count squats by height; no form analysis.</td></tr>
+  <tr><td><b>Let's Get Fit VR</b> (PICO Store)</td><td>65+ fitness moves, custom routines, calendar. Supports PICO Motion Trackers for more accurate body tracking. Lists PICO Space Pro as supported.</td><td>Workout game, not form correction. Shows that PICO fitness apps already use Motion Trackers.</td></tr>
+</table>
+
+<h3>2.1 What headsets can actually measure</h3>
+<ul>
+  <li><b>Meta Quest 3</b> (Inside-Out Body Tracking): uses the headset cameras to track elbows, wrists and torso. Meta mentions "exercise with correct posture" as a use case.</li>
+  <li><b>Generative Legs</b> (all Quest devices): legs are <i>generated by AI from the upper body</i>, not measured. Leg form checks are therefore unreliable.</li>
+  <li><b>PICO</b>: legs are measured only with PICO Motion Trackers. Without them, a headset app can't see knee and hip form either. This is why FormCoach uses a camera or recordings.</li>
+</ul>
+
+<!-- 3 -->
+<h2 class="pb">3. Smart home-gym hardware</h2>
+<table>
+  <tr><th style="width:17%">Product</th><th style="width:42%">What it does</th><th>Gaps compared to FormCoach</th></tr>
+  <tr><td><b>Tempo Studio</b></td><td>Cabinet with a 42-inch screen and a 3D depth (time-of-flight) camera. Maps joints for instant form feedback and rep counting on lifts and squats.</td><td>Expensive dedicated hardware; flat screen view.</td></tr>
+  <tr><td><b>Tonal</b></td><td>Wall-mounted digital weights with form feedback.</td><td>Hardware, strength only.</td></tr>
+  <tr><td><b>Peloton Guide</b></td><td>TV camera with a Movement Tracker and form indicators. <b>Sales ended 30 July 2025</b>; camera features moved into Peloton's Cross Training Series.</td><td>Shows that a dedicated camera device was hard to sell, while the software feature survived.</td></tr>
+</table>
+
+<!-- 4 -->
+<h2>4. Developer tools and SDKs</h2>
+<table>
+  <tr><th style="width:17%">Tool</th><th style="width:42%">What it offers</th><th>Relevance to us</th></tr>
+  <tr><td><b>Google MediaPipe Pose</b></td><td>Free, on-device 33-point body tracking with 3D world coordinates. Used by many apps and SDKs.</td><td><b>What we use.</b></td></tr>
+  <tr><td><b>QuickPose</b></td><td>Commercial SDK built on MediaPipe for iOS, Android and React Native. Rep counting (claims 95%+ squat accuracy), form feedback, on-device. Needs an SDK key.</td><td>Shows the standard approach (MediaPipe + rules). Not needed; we build our own explainable rules.</td></tr>
+  <tr><td><b>Kemtai platform</b></td><td>Motion tracking that integrates into other companies' apps.</td><td>Commercial alternative; not needed.</td></tr>
+  <tr><td><b>Meta Movement SDK, PICO Body Tracking API</b></td><td>Headset body-tracking data for developers (PICO's requires Motion Trackers).</td><td>Our future headset input.</td></tr>
+</table>
+
+<!-- 5 -->
+<h2>5. Academic research (prior art for our core ideas)</h2>
+<table>
+  <tr><th style="width:22%">Work</th><th style="width:44%">What it showed</th><th>What it means for FormCoach</th></tr>
+  <tr><td><b>YouMove</b> (Autodesk Research, UIST 2013)</td><td>A large augmented-reality mirror for learning movements from recordings. Improved learning and short-term retention by about <b>2×</b> compared with a normal video demonstration.</td><td>Strong evidence that overlaying the correct movement on your own body works. Supports our ghost coach.</td></tr>
+  <tr><td><b>Physio@Home</b> (CHI 2015)</td><td>Guided physio exercises with visual guides on a mirror view. Used "wedge" shapes showing the target range of movement at a joint, plus several camera views.</td><td>Idea for us: <b>show the target angle range as an arc at the joint</b>, not only a color.</td></tr>
+  <tr><td><b>AR motion guidance: encoding and perspective</b> (arXiv, Oct 2025)</td><td>Tested visual styles and viewpoints for AR exercise guidance. The best viewpoint depended on the exercise; <b>showing more information did not always help</b>.</td><td>Supports our "one tip at a time" rule and letting the user change viewpoint per exercise.</td></tr>
+  <tr><td><b>FenceXR</b> (arXiv, Sep 2026)</td><td>AR system that rebuilds 3D movement replays from <b>a single phone video</b>. Offers a "Ghost Avatar" and a "Deviation Overlay", and lets coaches attach notes to a specific joint and moment. Novices' error-detection accuracy rose from 37.5% to 64.1% after one session.</td><td><b>The closest prior work to our worst-moment replay.</b> Shows that monocular 3D replay with joint-anchored feedback is feasible and useful, but it targets fencing on AR phones, not exercise on a headset.</td></tr>
+  <tr><td>Ghostman, GhostHands</td><td>Remote physiotherapy and mentoring by showing a "ghost" of the teacher's body or hands in the learner's view.</td><td>More evidence for the ghost approach.</td></tr>
+</table>
+
+<!-- 6 -->
+<h2 class="pb">6. Feature comparison</h2>
+<p class="small">✔ = yes, ~ = partly or claimed, ✘ = no or not found. Based on public descriptions; not tested by us.</p>
+<table>
+  <tr><th>Feature</th><th>Phone coaches (Kaia, Kemtai, Zenia…)</th><th>Alo Moves XR</th><th>Holo-Body</th><th>Yogasphere</th><th>FenceXR (research)</th><th>FormCoach</th></tr>
+  <tr><td>Measures user's full body incl. legs</td><td class="yes">✔</td><td class="no">✘</td><td class="no">✘</td><td class="part">~ (legs inferred)</td><td class="yes">✔</td><td class="yes">✔</td></tr>
+  <tr><td>Real-time form correction</td><td class="yes">✔</td><td class="no">✘ (not confirmed)</td><td class="no">✘</td><td class="part">~ claimed</td><td class="no">✘ (after the fact)</td><td class="yes">✔</td></tr>
+  <tr><td>Life-size 3D reference body</td><td class="no">✘</td><td class="yes">✔</td><td class="yes">✔</td><td class="part">~</td><td class="yes">✔ ghost</td><td class="yes">✔</td></tr>
+  <tr><td>Your body vs reference, joint by joint, in 3D</td><td class="no">✘ (2D)</td><td class="no">✘</td><td class="no">✘</td><td class="part">?</td><td class="yes">✔</td><td class="yes">✔</td></tr>
+  <tr><td>Feedback anchored to the joint in 3D</td><td class="part">~ 2D overlay</td><td class="no">✘</td><td class="no">✘</td><td class="part">?</td><td class="yes">✔</td><td class="yes">✔</td></tr>
+  <tr><td>Replay of a mistake from any angle</td><td class="no">✘</td><td class="no">✘</td><td class="no">✘</td><td class="part">?</td><td class="yes">✔</td><td class="yes">✔</td></tr>
+  <tr><td>Rep counting</td><td class="yes">✔</td><td class="no">✘</td><td class="no">✘</td><td class="part">?</td><td class="no">✘</td><td class="yes">✔ squat</td></tr>
+  <tr><td>Explainable rules shown to user</td><td class="part">~ rarely</td><td>–</td><td class="part">~ alignment cues</td><td class="part">?</td><td class="part">~</td><td class="yes">✔</td></tr>
+  <tr><td>Runs on PICO</td><td class="no">✘</td><td class="no">✘ (Quest)</td><td class="no">✘ (Quest)</td><td class="no">✘ (Quest)</td><td class="no">✘</td><td class="yes">✔</td></tr>
+  <tr><td>Maturity / content library</td><td class="yes">✔ large</td><td class="yes">✔ large</td><td class="part">~</td><td class="part">~</td><td class="no">✘ prototype</td><td class="no">✘ 3 moves</td></tr>
+  <tr><td>Clinical / study evidence</td><td class="yes">✔ (Kaia)</td><td class="no">✘</td><td class="no">✘</td><td class="no">✘</td><td class="yes">✔ user study</td><td class="no">✘</td></tr>
+</table>
+
+<!-- 7 -->
+<h2>7. What this means for FormCoach</h2>
+
+<h3>7.1 Claims we must correct</h3>
+<div class="box warn">
+<ul>
+  <li><b>"Life-size coach in space" is not new.</b> Alo Moves XR and Holo-Body already do it on Quest. Our new part is <b>comparing it to your own measured body</b>.</li>
+  <li><b>"Ghost overlay and 3D replay" are known research ideas</b> (YouMove 2013, FenceXR 2026). We should cite them as evidence, not claim them as inventions.</li>
+  <li><b>Real-time camera form correction is common</b> on phones. Our value is the spatial view, not the detection itself.</li>
+</ul>
+</div>
+
+<h3>7.2 Our real differentiators</h3>
+<ol>
+  <li><b>The combination:</b> measured full-body tracking (legs included) + life-size reference + per-joint comparison + joint-anchored tips + 3D replay, in one headset app.</li>
+  <li><b>First of its kind on PICO</b>, as far as we found. Existing PICO fitness apps (e.g. Let's Get Fit VR) are workout games.</li>
+  <li><b>Explainable, editable rules.</b> Every tip traces back to a measured angle and a target range.</li>
+  <li><b>Hardware-flexible:</b> webcam, recordings, simulator now; PICO Motion Trackers later through the same engine.</li>
+  <li><b>Evidence-based design:</b> built on findings from YouMove, Physio@Home and AR guidance studies.</li>
+</ol>
+
+<h3>7.3 Improvements suggested by this research</h3>
+<table>
+  <tr><th style="width:36%">Idea</th><th style="width:30%">Source</th><th>Cost</th></tr>
+  <tr><td><b>Target-range arcs at the joint</b>: show the correct angle range as an arc, with the current angle as a line.</td><td>Physio@Home wedges</td><td>Low – fits Phase 4</td></tr>
+  <tr><td><b>Two feedback styles</b>: ghost overlay and deviation-only view (just the wrong limbs highlighted).</td><td>FenceXR (Ghost Avatar vs Deviation Overlay)</td><td>Low–medium</td></tr>
+  <tr><td><b>Best view per exercise</b>: side view for squats, front view for Warrior II, set automatically.</td><td>AR guidance study (2025)</td><td>Low</td></tr>
+  <tr><td><b>Voice-first coaching</b>, so users don't have to look at text while moving.</td><td>Zenia</td><td>Already planned</td></tr>
+  <tr><td><b>Cite the research</b> in the Devpost text and video (e.g. "AR mirrors have doubled learning in studies").</td><td>YouMove</td><td>Free</td></tr>
+</table>
+
+<h3>7.4 Risks this research revealed</h3>
+<ul>
+  <li><b>Judges may know Alo Moves XR.</b> The video must show the difference in the first 20 seconds: <i>your</i> body measured and corrected, not just a coach to follow.</li>
+  <li><b>Yogasphere could be a direct competitor</b> on Quest. Its claims are unverified. Our edge is measured leg tracking and PICO.</li>
+  <li><b>Headset + webcam setup in real use:</b> a real user would need a camera watching them, or PICO Motion Trackers. We should state this clearly as part of the product story, not hide it.</li>
+</ul>
+
+<!-- SOURCES -->
+<h2>Sources</h2>
+<ul class="small">
+  <li>Kaia Health Motion Coach – <a href="https://kaiahealth.com/motion-coach/">kaiahealth.com/motion-coach</a>; clinical study – <a href="https://kaiahealth.com/newsroom/press-releases/clinical-study-kaia-health-computer-vision-technology-as-accurate-as-physical-therapists-in-suggesting-exercise-corrections/">press release</a></li>
+  <li>Kemtai – <a href="https://kemtai.com/fitness/">kemtai.com/fitness</a></li>
+  <li>Zenia – <a href="https://venturebeat.com/ai/zenia-is-using-computer-vision-to-build-an-ai-driven-fitness-trainer">VentureBeat</a>, <a href="https://league.design/portfolio/zenia-ai-powered-yoga-journey/">league.design</a></li>
+  <li>Onyx – <a href="https://venturebeat.com/business/cure-fit-acquires-ai-body-tracker-onyx-to-enable-two-way-workout-videos/">VentureBeat (Cure.fit acquisition)</a></li>
+  <li>Yoga AI – <a href="https://apps.apple.com/us/app/yoga-ai/id1569843184">App Store</a>; PozeFit – <a href="https://apps.apple.com/us/app/pozefit/id6761784100">App Store</a>; MotionFit – <a href="https://apps.apple.com/us/app/motionfit-home-workout-coach/id6754861354">App Store</a>; Yogin, Lifty AI, GymBro, Musclo – App Store listings</li>
+  <li>Alo Moves XR – <a href="https://www.meta.com/experiences/alo-moves-xr/5379012005560059/">Meta store</a>, <a href="https://mixed-news.com/en/alo-moves-xr-hands-on/">Mixed News</a>, <a href="https://www.roadtovr.com/fitness-service-alo-moves-launches-immersive-mind-body-classes-on-quest/">Road to VR</a>, <a href="https://www.documentarytube.com/blog/alo-moves-xr-brings-volumetric-3d-yoga-and-pilates-to-meta-quest/">documentarytube</a></li>
+  <li>Holo-Body – <a href="https://holo-body.com/">holo-body.com</a>, <a href="https://sidequestvr.com/app/60052">SideQuest</a></li>
+  <li>Yogasphere – <a href="https://www.yogasphere.co/">yogasphere.co</a></li>
+  <li>Supernatural head/hand tracking – <a href="https://mixed-news.com/en/quest-2-fitness-app-supernatural-tracks-knee-strikes-by-analyzing-head-and-hand-movements/">Mixed News</a>; FitXR – <a href="https://fitxr.com/blogs/fitxr-platform/fitxr-vs-supernatural-2026-showdown-best-vr-fitness">fitxr.com</a></li>
+  <li>Fit Squat XR – <a href="https://sidequestvr.com/app/61294/fit-squat-xr-lower-body-workout">SideQuest</a>; Let's Get Fit VR – <a href="https://store-global.picoxr.com/gb/detail/1/7271211046990512133">PICO Store</a></li>
+  <li>Meta Inside-Out Body Tracking and Generative Legs – <a href="https://developers.meta.com/vr/blog/inside-out-body-tracking-and-generative-legs/">Meta developers blog</a></li>
+  <li>Tempo – <a href="https://support.tempo.fit/support/solutions/articles/151000154714-3d-tempo-vision-form-feedback">Tempo support</a>, <a href="https://www.pcmag.com/reviews/tempo-studio/">PCMag</a>; Peloton Guide discontinued – <a href="https://lifehacker.com/health/peloton-no-longer-selling-the-guide">Lifehacker</a>, <a href="https://theclipout.com/peloton-form-feedback-in-class-tour/">The Clip Out</a></li>
+  <li>QuickPose – <a href="https://quickpose.ai/">quickpose.ai</a>, <a href="https://quickpose.ai/exercise-library/fitness/squats/">squat counter</a></li>
+  <li>YouMove – <a href="https://www.research.autodesk.com/app/uploads/2023/03/youmove-enhancing-movement-training.pdf_rec4sI8h0lU7O1y7N.pdf">Autodesk Research paper</a>, <a href="https://www.semanticscholar.org/paper/YouMove:-enhancing-movement-training-with-an-mirror-Anderson-Grossman/b8aade70c8a310c232a2968b54d50f5d170e08df">Semantic Scholar</a></li>
+  <li>Physio@Home – <a href="https://dl.acm.org/doi/10.1145/2702123.2702401">ACM CHI 2015</a>, <a href="https://ricelab.github.io/papers/tang2015thesis/">RICELab</a></li>
+  <li>AR motion guidance encoding and perspective – <a href="https://arxiv.org/abs/2510.00407">arXiv:2510.00407</a></li>
+  <li>FenceXR – <a href="https://arxiv.org/abs/2609.19505">arXiv:2609.19505</a></li>
+  <li>Ghostman – <a href="https://www.researchgate.net/figure/Ghostman-setup_fig1_262342964">ResearchGate</a>; GhostHands – <a href="https://www.researchgate.net/publication/280063856_The_GhostHands_UX_telementoring_with_hands-on_augmented_reality_instruction">ResearchGate</a></li>
+</ul>
+<p class="small">All product and paper descriptions are summarized in our own words from the public pages above. Features marked "claimed" or "not confirmed" come from marketing pages or a single source and were not tested by us. The hackathon project gallery was not yet published, so other entries could not be reviewed.</p>
+
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"op":"inject_hand_sequence","tracks":[{"hand":"right","keyframes":[{"atMs":0,"x":0.55,"y":0.6,"depthMeters":0.45,"gesture":"open"},{"atMs":2000,"x":0.5,"y":0.55,"depthMeters":0.4,"gesture":"open"},{"atMs":4000,"x":0.45,"y":0.6,"depthMeters":0.45,"gesture":"release"}]}]}

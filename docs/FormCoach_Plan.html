@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FormCoach – Project Plan</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1d2330; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6px; color: #0f3d5e; }
+  h2 { font-size: 15pt; color: #0f3d5e; border-bottom: 2px solid #2a9d8f; padding-bottom: 3px; margin: 22px 0 10px; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #264653; margin: 14px 0 6px; page-break-after: avoid; }
+  p { margin: 5px 0 8px; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.5pt; page-break-inside: avoid; }
+  th { background: #264653; color: #fff; text-align: left; padding: 5px 6px; font-weight: 600; }
+  td { border-bottom: 1px solid #d9dee5; padding: 5px 6px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fa; }
+  code, pre { font-family: Consolas, monospace; font-size: 8.8pt; }
+  pre { background: #f2f4f7; border: 1px solid #dde2e8; border-radius: 4px; padding: 8px 10px; white-space: pre-wrap; page-break-inside: avoid; margin: 6px 0 10px; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .tag { display: inline-block; background: #e9f5f3; color: #1f6f66; border: 1px solid #b7ddd7; border-radius: 12px; padding: 2px 10px; margin: 3px 4px 3px 0; font-size: 9.5pt; }
+  .subtitle { font-size: 14pt; color: #3d5a6c; margin-bottom: 20px; }
+  .meta td { border: none; background: none !important; padding: 3px 8px 3px 0; font-size: 10.5pt; }
+  .box { border: 1px solid #cfd8e0; border-left: 4px solid #2a9d8f; background: #f7fbfa; padding: 8px 12px; margin: 8px 0 12px; border-radius: 3px; page-break-inside: avoid; }
+  .warn { border-left-color: #e76f51; background: #fff7f4; }
+  .yes { color: #1f7a4d; font-weight: 600; }
+  .no { color: #b23a2b; font-weight: 600; }
+  .part { color: #a26a00; font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 6px; margin: 10px 0 14px; page-break-inside: avoid; }
+  .flow div.step { flex: 1; border: 1px solid #9fb8c8; border-radius: 6px; padding: 8px; background: #f4f8fb; font-size: 9.3pt; }
+  .flow div.step b { display: block; color: #0f3d5e; margin-bottom: 3px; }
+  .flow div.arrow { align-self: center; font-size: 16pt; color: #2a9d8f; }
+  .small { font-size: 8.8pt; color: #5a6675; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <h1>FormCoach</h1>
+  <div class="subtitle">A spatial form coach for workouts and yoga on PICO<br>Your body and a life-size "perfect" coach, side by side in 3D</div>
+  <div>
+    <span class="tag">Unity Track</span>
+    <span class="tag">Best Use of Agentic Workflow</span>
+    <span class="tag">Honorable Mentions (Emulator)</span>
+    <span class="tag">University Cup (if eligible)</span>
+    <span class="tag">Frontier Models (optional)</span>
+  </div>
+  <table class="meta" style="margin-top:24px; width:auto">
+    <tr><td><b>Hackathon</b></td><td>Build with AI – PICO Space Program</td></tr>
+    <tr><td><b>Submission deadline</b></td><td>1 Feb 2027, 12:00 PT (2 Feb 2027, 01:30 IST). Target: 31 Jan 2027</td></tr>
+    <tr><td><b>Document date</b></td><td>24 Dec 2026 (end of Phase 1)</td></tr>
+    <tr><td><b>Status</b></td><td>Toolchain set up; first APK runs at 60 FPS in the PICO emulator; webcam verified inside the app</td></tr>
+  </table>
+</div>
+
+<!-- 1. PROBLEM -->
+<h2>1. Problem statement</h2>
+<p>People who train at home (squats, yoga) usually have no one checking their form. Bad form makes exercise less effective and can lead to strain or injury. The common options all have gaps:</p>
+<ul>
+  <li><b>Videos and mirrors</b> show the ideal movement, but you must judge your own body yourself, from one angle, while moving.</li>
+  <li><b>Phone and laptop AI coaches</b> give real-time feedback, but on a small flat screen across the room. You see a 2D skeleton and text, not the movement itself in space.</li>
+  <li><b>VR fitness apps</b> are motivating, but most track only the head and hands. They can't see what your knees, hips or back are doing, so they can't correct form.</li>
+</ul>
+<div class="box"><b>Problem in one line:</b> home exercisers lack a clear, spatial way to compare their own body to correct form, joint by joint, and to understand <i>what</i> to change.</div>
+
+<!-- 2. SOLUTION -->
+<h2>2. Our solution</h2>
+<p>FormCoach tracks your body during an exercise. It compares your joint angles to the correct form and shows the result in 3D:</p>
+<ul>
+  <li>Your <b>live figure</b>, with each joint colored <span class="yes">green</span> (good), <span class="part">yellow</span> (a bit off) or <span class="no">red</span> (wrong).</li>
+  <li>A <b>life-size translucent "ghost coach"</b> doing the correct form. It stands beside you, or is laid over your figure.</li>
+  <li><b>Floating arrows and short tips at the wrong joint</b>, such as "bend your front knee more", plus spoken tips.</li>
+  <li>A <b>rep counter and form score</b>, and a <b>worst-moment replay</b>: your worst position frozen next to the ideal, viewable from any angle.</li>
+</ul>
+
+<h3>MVP scope: 3 movements with obvious, visual errors</h3>
+<table>
+  <tr><th>Movement</th><th>Type</th><th>Typical mistakes we detect</th><th>Camera view</th></tr>
+  <tr><td>Squat</td><td>Dynamic (reps)</td><td>Not deep enough, chest falling forward, knees caving in</td><td>Side</td></tr>
+  <tr><td>Warrior II</td><td>Static hold</td><td>Front knee not bent enough, arms not level, torso leaning</td><td>Front</td></tr>
+  <tr><td>Tree Pose</td><td>Static balance</td><td>Hips tilted, raised knee not turned out, torso leaning</td><td>Front</td></tr>
+</table>
+
+<h3>Three input modes (one shared engine)</h3>
+<table>
+  <tr><th>Mode</th><th>Data source</th><th>Purpose</th></tr>
+  <tr><td><b>Live Camera</b></td><td>Webcam → body pose model</td><td>Real-time coaching. Verified that the webcam reaches the app in the emulator; in-app pose model still to be tested.</td></tr>
+  <tr><td><b>Recorded Clip</b> (default)</td><td>Real recordings of good and bad form, saved as joint data</td><td>Always works for judges, offline and repeatable. Main demo path.</td></tr>
+  <tr><td><b>Simulator</b></td><td>Preset poses and joint sliders</td><td>Interactive sandbox: drag a slider and watch joints change color and tips change. Labelled "Simulated input".</td></tr>
+</table>
+
+<h3>User journey</h3>
+<div class="flow">
+  <div class="step"><b>1. Start</b>Short tutorial, safety note, hand-pointer menu</div><div class="arrow">→</div>
+  <div class="step"><b>2. Choose</b>Pose (Squat / Warrior II / Tree) and input mode</div><div class="arrow">→</div>
+  <div class="step"><b>3. Practise</b>Live figure + ghost coach, colored joints, tips, voice</div><div class="arrow">→</div>
+  <div class="step"><b>4. Review</b>Score, reps, worst-moment 3D replay</div><div class="arrow">→</div>
+  <div class="step"><b>5. Repeat</b>Try again or pick another pose</div>
+</div>
+
+<!-- 3. INNOVATION -->
+<h2>3. Innovation</h2>
+<ol>
+  <li><b>Life-size comparison in space.</b> Phone apps show a small 2D skeleton. FormCoach puts a full-size correct body next to yours. You can walk around both and compare from the side, front or back.</li>
+  <li><b>Feedback at the joint.</b> Tips and arrows are attached to the wrong joint in 3D, instead of a text line at the bottom of a screen.</li>
+  <li><b>Worst-moment 3D replay.</b> The app freezes your worst position next to the ideal pose. You can inspect the difference from any angle, which a flat screen can't offer.</li>
+  <li><b>Explainable rules, not a black box.</b> Correct form is defined as joint-angle ranges in simple JSON files. Every tip can be traced to a measured angle and a target range. A new exercise needs a new rule file, not a retrained model.</li>
+  <li><b>Hardware-independent design.</b> One shared engine accepts input from the webcam, recordings, the simulator, and later PICO Motion Trackers. The app works with no extra hardware, and the headset version can switch to trackers.</li>
+  <li><b>Built with an AI agent.</b> The project is developed with an AI coding agent plus the PICO CLI, and the chat logs are kept as evidence (Agentic Workflow category).</li>
+</ol>
+
+<!-- 4. EXISTING -->
+<h2 class="pb">4. Existing solutions</h2>
+<p>Based on public product descriptions (see Sources). We group them by type.</p>
+<table>
+  <tr><th style="width:24%">Category / examples</th><th style="width:38%">What they do well</th><th>What they miss for form coaching</th></tr>
+  <tr><td><b>Phone and laptop AI coaches</b><br>Kemtai, Yogin, Lifty AI, GymBro and similar</td>
+      <td>Real-time camera tracking, rep counting, form tips. Need only a phone or laptop. Kemtai also serves physiotherapy.</td>
+      <td>Feedback is on a small flat screen across the room. A 2D overlay can't be viewed from other angles. No life-size reference body.</td></tr>
+  <tr><td><b>VR fitness apps</b><br>Supernatural, FitXR</td>
+      <td>Very motivating, large class libraries, immersive.</td>
+      <td>Built around head and hand movement. Reports note that headsets like Quest 2 only capture head and hands, so leg and hip form can't be measured. Focus is cardio, not posture correction.</td></tr>
+  <tr><td><b>Full-body tracking hardware</b><br>PICO Motion Tracker</td>
+      <td>Accurate 6DoF ankle trackers (IMU and infrared, up to 200 Hz). PICO provides Body Tracking APIs.</td>
+      <td>Hardware and APIs only. No coaching logic, rules or feedback.</td></tr>
+  <tr><td><b>Camera full-body tracking for VR</b><br>Viso FBT</td>
+      <td>Drives a VR avatar from a phone camera, no trackers.</td>
+      <td>Avatar animation only. No exercise analysis.</td></tr>
+</table>
+
+<h2>5. How FormCoach compares</h2>
+<table>
+  <tr><th>Capability</th><th>Phone AI coaches</th><th>VR fitness apps</th><th>FormCoach</th></tr>
+  <tr><td>Checks lower-body form (knees, hips)</td><td class="yes">Yes</td><td class="no">Mostly no</td><td class="yes">Yes</td></tr>
+  <tr><td>Life-size reference body beside you</td><td class="no">No</td><td class="part">Coach avatar, no comparison</td><td class="yes">Yes</td></tr>
+  <tr><td>View your form from any angle</td><td class="no">No (one camera view)</td><td class="no">No</td><td class="yes">Yes (3D)</td></tr>
+  <tr><td>Feedback attached to the joint</td><td class="part">2D overlay</td><td class="no">No</td><td class="yes">Yes (3D arrows + voice)</td></tr>
+  <tr><td>Worst-moment replay vs ideal</td><td class="part">Some have summaries</td><td class="no">No</td><td class="yes">Yes (3D)</td></tr>
+  <tr><td>Explainable rules per joint</td><td class="part">Usually not shown</td><td>–</td><td class="yes">Yes (JSON angle ranges)</td></tr>
+  <tr><td>Extra hardware needed</td><td class="yes">None</td><td class="yes">None</td><td class="yes">None (trackers optional later)</td></tr>
+  <tr><td>Maturity and exercise library</td><td class="yes">Large</td><td class="yes">Large</td><td class="no">3 movements (MVP)</td></tr>
+</table>
+
+<h3>Why ours is better, and where it isn't (honest view)</h3>
+<ul>
+  <li><b>Better:</b> understanding <i>what</i> is wrong. Seeing a life-size correct body next to yours, from any angle, with the tip at the joint, explains a mistake faster than a 2D line on a phone.</li>
+  <li><b>Better:</b> trust. Each tip comes from a visible angle and range, so users and trainers can check it.</li>
+  <li><b>Better:</b> future-proof on PICO. The same engine can take PICO Motion Tracker data on the headset, which flat-screen apps can't use.</li>
+  <li><b>Not better yet:</b> library size and maturity. We cover 3 movements, while commercial apps cover hundreds.</li>
+  <li><b>Limitation:</b> wearing a headset during floor yoga is awkward. That is why the MVP uses standing poses only.</li>
+  <li><b>Limitation:</b> a single webcam has weak depth. We reduce noise with smoothing, confidence filtering and fixed camera views.</li>
+</ul>
+
+<!-- 6. TECHNICAL -->
+<h2 class="pb">6. Technical details</h2>
+
+<h3>6.1 Architecture</h3>
+<div class="flow">
+  <div class="step"><b>Input layer</b>Live Camera · Recorded Clip · Simulator · (later) PICO Motion Trackers</div><div class="arrow">→</div>
+  <div class="step"><b>PoseFrame</b>~17 joints, 3D positions, confidence, timestamp</div><div class="arrow">→</div>
+  <div class="step"><b>Pose engine (pure C#)</b>Smoothing → joint angles → rule check → status, tips, reps, score</div><div class="arrow">→</div>
+  <div class="step"><b>Spatial view (Unity)</b>Live figure, ghost coach, 3D arrows, voice, panels, replay</div>
+</div>
+<p>The engine has no Unity graphics code, so it is fully covered by automatic tests. Each input mode only has to produce a <code>PoseFrame</code>.</p>
+
+<h3>6.2 Technology stack (verified installed and working)</h3>
+<table>
+  <tr><th>Component</th><th>Version / detail</th></tr>
+  <tr><td>Engine</td><td>Unity 6000.6.12f1 (latest 6.6), URP, IL2CPP, Android ARM64</td></tr>
+  <tr><td>PICO SDK</td><td>PICO Unity SDK (ByteDance.PICO.XR) 6.3.2, XR mode (PICOXR template)</td></tr>
+  <tr><td>Interaction</td><td>XR Interaction Toolkit 3.7.0, XR Hands; hands-only input</td></tr>
+  <tr><td>Tooling</td><td>PICO CLI 1.0.1 (build, install, launch, logs, emulator control)</td></tr>
+  <tr><td>Emulator</td><td>PICO Emulator 6.3.1 (Android 16, x86_64 with ARM64 translation)</td></tr>
+  <tr><td>Body tracking</td><td>Google MediaPipe Pose Landmarker (full model, 33 landmarks, 3D world coordinates in metres)</td></tr>
+  <tr><td>Recorder</td><td>Python 3.11, MediaPipe 1.5, OpenCV. Saves joint data only, no images.</td></tr>
+  <tr><td>AI development</td><td>AI coding agent (Kiro / Antigravity) with the PICO CLI; chat logs kept</td></tr>
+</table>
+
+<h3>6.3 How form is checked</h3>
+<ol>
+  <li><b>Joint angles, not positions.</b> An angle at a joint (e.g. knee = hip–knee–ankle) is the same for tall and short people and anywhere in the room.</li>
+  <li><b>Direction checks.</b> Some rules need more than an angle, e.g. "arms level with the floor" or "torso upright". We measure these against the vertical axis.</li>
+  <li><b>Rule files.</b> Each pose has target ranges and tolerance bands:
+<pre>{
+  "pose": "warrior2",
+  "sides": ["left", "right"],
+  "checks": [
+    { "id": "front_knee", "angle": ["hip", "knee", "ankle"], "leg": "front",
+      "target": [85, 100], "yellowMargin": 10,
+      "tipLow":  "Straighten your front knee a little",
+      "tipHigh": "Bend your front knee more" },
+    { "id": "arms_level", "direction": ["shoulder", "wrist"], "vsHorizontal": true,
+      "target": [0, 10], "yellowMargin": 10,
+      "tipHigh": "Lift your arms to shoulder height" }
+  ]
+}</pre></li>
+  <li><b>Status:</b> inside the range is green, within the margin is yellow, beyond it is red.</li>
+  <li><b>Stable output:</b> smoothing of joint positions, ignoring low-confidence joints, and a short hold time before a color or tip changes. This stops flicker.</li>
+  <li><b>Reps (squat):</b> a state machine (standing → going down → bottom → coming up). Form is judged at the bottom of each rep.</li>
+  <li><b>Left/right:</b> yoga poses are checked for either side; the front leg is detected automatically.</li>
+  <li><b>Tip choice:</b> only the most important wrong joint gets a tip at a time, so the user isn't flooded.</li>
+</ol>
+
+<h3>6.4 Recorded clip format</h3>
+<pre>{ "version": 1, "source": "mediapipe-pose-landmarker-full",
+  "pose": "squat", "label": "too_shallow", "side": "none", "view": "side",
+  "fps": 30, "joints": ["nose", ..., "right_foot_index"],
+  "frames": [ { "t": 0.033, "ok": true,
+               "world": [[x, y, z], ...33],   // metres, hip-centred
+               "vis":   [0.98, ...33] } ] }</pre>
+<p>The "perfect" clips double as the ghost coach, so the reference moves like a real person.</p>
+
+<h3>6.5 Verified so far (Phase 0 and 1)</h3>
+<table>
+  <tr><th>Check</th><th>Result</th></tr>
+  <tr><td>APK builds, installs and runs in the PICO emulator</td><td class="yes">Pass – 60/60 FPS, no crash in 60 s</td></tr>
+  <tr><td>App launches hands-only (no controller)</td><td class="yes">Pass – after setting hand tracking "HandsOnly" in the build</td></tr>
+  <tr><td>Webcam visible inside the app</td><td class="yes">Pass – 640×480 at 30 FPS, live preview shown</td></tr>
+  <tr><td>Emulator's own webcam tracking covers the body</td><td class="no">No – hands only, so we track the body ourselves</td></tr>
+  <tr><td>Emulator hand input mode</td><td class="part">Switches on; button pinch test pending</td></tr>
+  <tr><td>Recorder finds a full body</td><td class="part">Camera and model work; needs a test with good light and full body in view</td></tr>
+  <tr><td>Pose model running inside the APK</td><td class="part">Not yet tested (key risk for Live Camera mode)</td></tr>
+</table>
+
+<h3>6.6 Engineering problems already solved</h3>
+<ul>
+  <li>Two template packages did not compile on Unity 6.6. We removed the unused Spatial-mode package and updated XR Interaction Toolkit.</li>
+  <li>The PICO system blocked the app as "controller only". Fixed by declaring hands-only hand tracking.</li>
+  <li>adb version conflicts between tools. Fixed by using the emulator's own adb and the PICO CLI for install and launch.</li>
+  <li>The emulator front camera was fake by default. We switched it to the real webcam.</li>
+</ul>
+
+<!-- 7. ROADMAP -->
+<h2 class="pb">7. Roadmap</h2>
+<table>
+  <tr><th style="width:15%">Dates</th><th style="width:22%">Phase</th><th>Main work</th><th style="width:22%">Done when</th></tr>
+  <tr><td>24 Dec</td><td><b>0. Setup</b> ✔</td><td>Unity, PICO SDK, CLI, emulator, first APK</td><td>APK runs at 60 FPS</td></tr>
+  <tr><td>25–27 Dec</td><td><b>1. Feasibility</b> (mostly done)</td><td>Webcam in app ✔, emulator tracking type ✔, recorder ✔, full-body recorder test, hand menu test</td><td>Go/no-go for Live Camera</td></tr>
+  <tr><td>28 Dec – 3 Jan</td><td><b>2. Pose engine</b></td><td>PoseFrame, angles, rule files for 3 poses, colors with hold time, tips, rep counter, left/right, automatic tests</td><td>All tests pass</td></tr>
+  <tr><td>31 Dec – 6 Jan</td><td><b>3. Recordings</b></td><td>Good form + 2–3 mistakes per pose, correct camera view, own body only</td><td>Each clip gives the expected tips</td></tr>
+  <tr><td>~4 Jan</td><td><b>Spike</b> (recommended)</td><td>Run the pose model inside the APK in the emulator</td><td>Speed measured; decide on Live Camera</td></tr>
+  <tr><td>4–14 Jan</td><td><b>4. Spatial app</b></td><td>3D room, live figure, ghost coach, 3D arrows, voice tips, score panel, hand menu, Simulator and Recorded Clip modes</td><td>3 poses work end to end in the APK</td></tr>
+  <tr><td>15–20 Jan</td><td><b>5. Extras</b></td><td>Worst-moment replay, session summary, tutorial, Live Camera (if go)</td><td>Features stable in APK</td></tr>
+  <tr><td>21–24 Jan</td><td><b>6. AI coach</b> (optional)</td><td>AI model writes summary and tips; offline fallback; no API key in APK</td><td>Works with and without internet</td></tr>
+  <tr><td>25–28 Jan</td><td><b>7. Polish & test</b></td><td>Feature freeze 25 Jan. Sound, visuals, performance, fresh-emulator install test, judge instructions</td><td>Clean install works</td></tr>
+  <tr><td>29–31 Jan</td><td><b>8. Submission</b></td><td>Video under 3 min (real footage), YouTube public, permanent APK link, Devpost text</td><td>Submitted 31 Jan</td></tr>
+</table>
+
+<h3>If we fall behind, we cut in this order</h3>
+<ol><li>AI coach</li><li>Live Camera mode</li><li>Session summary</li><li>Tree Pose (keep Squat and Warrior II)</li></ol>
+<p><b>Never cut:</b> Recorded Clip mode, Simulator mode, colored joints, tips, ghost coach, worst-moment replay.</p>
+
+<h3>Ongoing tasks</h3>
+<table>
+  <tr><th>Task</th><th>Who</th><th>When</th></tr>
+  <tr><td>Git version control, weekly APK builds</td><td>Agent</td><td>Ongoing</td></tr>
+  <tr><td>Keep AI chat logs (evidence for Agentic category)</td><td>Team</td><td>From now</td></tr>
+  <tr><td>PICO developer account, join Discord (both required)</td><td>Team</td><td>This week</td></tr>
+  <tr><td>Register at app.picospaceprogram.com (AI credits)</td><td>Team</td><td>This week</td></tr>
+  <tr><td>Record clips (own body only)</td><td>Team</td><td>31 Dec – 6 Jan</td></tr>
+</table>
+
+<!-- 8. JUDGING -->
+<h2>8. How we address the judging criteria</h2>
+<table>
+  <tr><th style="width:26%">Criterion (25% each)</th><th>Our answer</th></tr>
+  <tr><td>Innovation & Creativity</td><td>Life-size 3D comparison, joint-anchored feedback, 3D worst-moment replay, explainable rules, path to PICO Motion Trackers.</td></tr>
+  <tr><td>Spatial Experience Design</td><td>Walk around both bodies; hand-pointer menu; short tutorial; one clear tip at a time; voice so you don't read while moving.</td></tr>
+  <tr><td>Technical Implementation</td><td>Stable 60 FPS APK; tested pose engine; three input modes on one engine; built with an AI agent and the PICO CLI.</td></tr>
+  <tr><td>Polish & Presentation</td><td>Consistent visual style, sound, real captured footage, clear judge instructions, video with best material first.</td></tr>
+</table>
+
+<!-- 9. RISKS -->
+<h2>9. Risks and plans</h2>
+<table>
+  <tr><th style="width:34%">Risk</th><th>Plan</th></tr>
+  <tr><td>Pose model too slow inside the APK</td><td>Recorded Clip and Simulator modes carry the demo; Live Camera becomes a bonus.</td></tr>
+  <tr><td>PC memory (16 GB; emulator uses ~6 GB)</td><td>Work mostly in the Unity editor; close other apps when the emulator runs.</td></tr>
+  <tr><td>Wrong target angles give bad advice</td><td>Ranges from fitness and yoga references, tested on recordings; "not medical advice" note.</td></tr>
+  <tr><td>Noisy single-camera tracking</td><td>Smoothing, confidence filter, hold time, fixed camera views, good lighting.</td></tr>
+  <tr><td>Late build break</td><td>Weekly APKs, feature freeze 25 Jan, submit 31 Jan.</td></tr>
+  <tr><td>Submission rule mistakes</td><td>Checklist: video &lt; 3 min and public, real footage, permanent APK link, AI tools listed, no other identifiable people.</td></tr>
+</table>
+
+<div class="box warn"><b>Open item – eligibility:</b> cash prizes require the team Representative to live in an eligible country (US, Canada excl. Quebec, EU/EEA, UK, Switzerland, Türkiye and a few others). This must be confirmed before submission.</div>
+
+<!-- SOURCES -->
+<h2>Sources</h2>
+<ul class="small">
+  <li>Kemtai – <a href="https://kemtai.com/fitness/">kemtai.com/fitness</a>, <a href="https://kemtai.com/">kemtai.com</a></li>
+  <li>Yogin: AI Yoga Coach – <a href="https://apps.apple.com/us/app/yogin-ai-yoga-coach-workout/id6783065363">App Store</a></li>
+  <li>Lifty AI: Live Fitness Trainer – <a href="https://apps.apple.com/us/app/lifty-ai-live-fitness-trainer/id6747054627">App Store</a></li>
+  <li>GymBro AI Pose Coach – <a href="https://apps.apple.com/it/app/gymbro-ai-pose-coach/id6780650540">App Store</a></li>
+  <li>FitXR vs Supernatural – <a href="https://fitxr.com/blogs/fitxr-platform/fitxr-vs-supernatural-2026-showdown-best-vr-fitness">fitxr.com</a></li>
+  <li>Supernatural tracking based on head and hands – <a href="https://mixed-news.com/en/quest-2-fitness-app-supernatural-tracks-knee-strikes-by-analyzing-head-and-hand-movements/">mixed-news.com</a></li>
+  <li>PICO Motion Tracker – <a href="https://www.picoxr.com/nl/products/pico-motion-tracker">picoxr.com</a>; PICO Body Tracking API – <a href="https://developer.picoxr.com/document/unity-openxr/body-tracking">developer.picoxr.com</a></li>
+  <li>Viso FBT – <a href="https://apps.apple.com/us/app/viso-fbt/id6445987497">App Store</a></li>
+  <li>Google MediaPipe Pose Landmarker – developers.google.com/mediapipe</li>
+  <li>Hackathon rules – pico-space-program.devpost.com</li>
+</ul>
+<p class="small">Product descriptions are summarized in our own words from the public pages above.</p>
+
+</body>
+</html>
