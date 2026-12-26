@@ -72,45 +72,72 @@ Streamed over local Wi-Fi or USB tunnel (`adb forward tcp:7777 tcp:7777`). One U
 
 ---
 
-## 3. Pure C# `PoseFrame` Contract (17 Core Joints)
+## 3. Pure C# `PoseFrame` & `PoseEvaluation` Contract (17 Core Joints)
 
-Zero `UnityEngine` graphics dependencies — uses `System.Numerics.Vector3`.
+Target: **`netstandard2.1`**, **C# 9.0** (`<LangVersion>9.0</LangVersion>`), **`Newtonsoft.Json`** (no `System.Text.Json`, no file-scoped namespaces, no `init`/`required`).  
+Location: `unity/Assets/FormCoach/PoseEngine/` (zero `UnityEngine` graphics dependencies — `noEngineReferences: true`).
 
 ```csharp
-namespace FormCoach.PoseEngine;
-
-public enum CoreJoint
+namespace FormCoach.PoseEngine
 {
-    Nose = 0,
-    LeftShoulder = 1,
-    RightShoulder = 2,
-    LeftElbow = 3,
-    RightElbow = 4,
-    LeftWrist = 5,
-    RightWrist = 6,
-    LeftHip = 7,
-    RightHip = 8,
-    LeftKnee = 9,
-    RightKnee = 10,
-    LeftAnkle = 11,
-    RightAnkle = 12,
-    LeftHeel = 13,
-    RightHeel = 14,
-    LeftFootIndex = 15,
-    RightFootIndex = 16
-}
+    public enum CoreJoint
+    {
+        Nose = 0,
+        LeftShoulder = 1,
+        RightShoulder = 2,
+        LeftElbow = 3,
+        RightElbow = 4,
+        LeftWrist = 5,
+        RightWrist = 6,
+        LeftHip = 7,
+        RightHip = 8,
+        LeftKnee = 9,
+        RightKnee = 10,
+        LeftAnkle = 11,
+        RightAnkle = 12,
+        LeftHeel = 13,
+        RightHeel = 14,
+        LeftFootIndex = 15,
+        RightFootIndex = 16
+    }
 
-public readonly struct JointSample
-{
-    public System.Numerics.Vector3 Position { get; }
-    public float Confidence { get; }
-}
+    public enum PoseEventType
+    {
+        RepCompleted,
+        CheckFixed,
+        NeedVisibility
+    }
 
-public sealed class PoseFrame
-{
-    public float TimestampSeconds { get; }
-    public bool IsValid { get; }
-    public JointSample[] Joints { get; } // Length 17 (indexed by (int)CoreJoint)
+    public sealed class PoseEvent
+    {
+        public PoseEventType Type { get; set; }
+        public float TimestampSeconds { get; set; }
+        public string CheckId { get; set; }
+        public CoreJoint? Joint { get; set; }
+        public int RepCount { get; set; }
+        public int Score { get; set; }
+        public string Message { get; set; }
+    }
+
+    public readonly struct JointSample
+    {
+        public System.Numerics.Vector3 Position { get; }
+        public float Confidence { get; }
+    }
+
+    public sealed class PoseFrame
+    {
+        public float TimestampSeconds { get; }
+        public bool IsValid { get; }
+        public JointSample[] Joints { get; } // Length 17 (indexed by (int)CoreJoint)
+    }
+
+    public sealed class PoseEvaluation
+    {
+        public System.Numerics.Vector3[] GhostPose { get; set; } // Length 17, aligned to live hips
+        public System.Collections.Generic.IReadOnlyList<PoseEvent> Events { get; set; }
+        // ...Score, RepCount, SquatPhase, DetectedSide, JointStatuses, Evaluations, ActiveTip, WorstMoment
+    }
 }
 ```
 

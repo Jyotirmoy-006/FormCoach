@@ -44,9 +44,9 @@ The repository splits cleanly into two independent tracks connected by a locked 
 
 - **Track A (`pose-engine` branch — this workspace):**
   - `docs/CONTRACT.md` & `AGENT_CONTEXT.md` — shared data contracts & architecture invariants.
-  - `unity/PoseEngine/` — pure C# engine (`System.Numerics.Vector3` only, **zero `UnityEngine` graphics dependencies**).
-  - `unity/PoseEngine.Tests/` — xUnit test suite covering math, visibility filtering, debounce, calibration, rep counting, and side detection.
-  - `unity/PoseEngine/Rules/` — starter explainable rule JSONs (`squat.json`, `warrior2.json`, `tree.json`).
+  - `unity/Assets/FormCoach/PoseEngine/` — pure C# 9 / `netstandard2.1` engine (`System.Numerics.Vector3` + `Newtonsoft.Json`, **zero `UnityEngine` graphics dependencies**), returning `GhostPose` and `Events` (`RepCompleted`, `CheckFixed`, `NeedVisibility`).
+  - `unity/PoseEngine.Tests/` — xUnit test suite covering math, visibility filtering, debounce, calibration, `GhostPose`, `Events`, rep counting, and side detection.
+  - `unity/Assets/FormCoach/PoseEngine/Rules/` — starter explainable rule JSONs (`squat.json`, `warrior2.json`, `tree.json`).
   - `recorder/` — Python Sensor Bridge test server (TCP `:7777` NDJSON), Recorded Clip exporter, Teach Mode rule synthesizer, and `unittest` contract suite.
 - **Track B (`unity-app` branch — teammate):**
   - Unity 3D Spatial Mirror rig, Personal Ghost rendering, angle-range wedges, hand-pointer UI, TTS voice tips, and PICO Emulator/APK builds.
@@ -76,21 +76,23 @@ The repository splits cleanly into two independent tracks connected by a locked 
 │   └── clips/
 │       └── squat_sample.json         # Sample 30-frame landmark-only clip
 ├── unity/
-│   ├── PoseEngine/
-│   │   ├── FormCoach.PoseEngine.csproj
-│   │   ├── FormCoach.PoseEngine.asmdef  # noEngineReferences: true
-│   │   ├── PoseContracts.cs          # CoreJoint (17), PoseFrame, DTOs, MediaPipeMapper
-│   │   ├── PoseMath.cs               # Joint angle, axis tilt, knee valgus & 5s standing calibration
-│   │   ├── RuleLoader.cs             # Strict JSON rule loader & validator
-│   │   ├── PoseEngine.cs             # Smoothing, occlusion filter, debounce, rep FSM, worst-moment capture
-│   │   ├── InputSources.cs           # IPoseInputSource (RecordedClip & Simulator)
-│   │   └── Rules/
-│   │       ├── squat.json
-│   │       ├── warrior2.json
-│   │       └── tree.json
+│   ├── Assets/
+│   │   └── FormCoach/
+│   │       └── PoseEngine/
+│   │           ├── FormCoach.PoseEngine.csproj   # netstandard2.1, C# 9.0, Newtonsoft.Json
+│   │           ├── FormCoach.PoseEngine.asmdef   # noEngineReferences: true
+│   │           ├── PoseContracts.cs              # CoreJoint (17), PoseFrame, PoseEvent, GhostPose
+│   │           ├── PoseMath.cs                   # Joint angle, axis tilt, calibration & BuildPersonalGhost
+│   │           ├── RuleLoader.cs                 # Newtonsoft.Json rule loader & validator
+│   │           ├── PoseEngine.cs                 # Smoothing, occlusion filter, debounce, rep FSM & events
+│   │           ├── InputSources.cs               # IPoseInputSource (RecordedClip & Simulator)
+│   │           └── Rules/
+│   │               ├── squat.json
+│   │               ├── warrior2.json
+│   │               └── tree.json
 │   └── PoseEngine.Tests/
 │       ├── FormCoach.PoseEngine.Tests.csproj
-│       └── PoseEngineTests.cs        # xUnit verification suite
+│       └── PoseEngineTests.cs                    # xUnit verification suite
 └── src/                              # Track A browser workbench (file inspector, rule validator, test runner)
 ```
 
@@ -113,7 +115,7 @@ Ran 6 tests in 0.004s — OK
 python3 recorder/clip_recorder.py --pose squat --label too_shallow --view side --duration 3.0 --out recorder/clips/squat_sample.json
 
 # Generate an updated rule JSON from 3 good rep peak frames (Teach Mode)
-python3 recorder/clip_recorder.py --pose squat --teach --base-rule unity/PoseEngine/Rules/squat.json --out squat_taught.json
+python3 recorder/clip_recorder.py --pose squat --teach --base-rule unity/Assets/FormCoach/PoseEngine/Rules/squat.json --out squat_taught.json
 ```
 
 ### 3. Start the Sensor Bridge Test Server (TCP `:7777`)

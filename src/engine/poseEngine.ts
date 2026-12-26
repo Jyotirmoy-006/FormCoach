@@ -7,6 +7,7 @@ import {
   JointStatus,
   MEDIAPIPE_TO_CORE,
   PoseEvaluation,
+  PoseEvent,
   PoseFrame,
   PoseRuleSet,
   PoseSide,
@@ -86,6 +87,7 @@ function resolveCheckJoints(check: RuleCheck, detectedSide: PoseSide): {
 export class PoseEngine {
   private smoothedFrame: PoseFrame | null = null;
   private debounceMap = new Map<string, DebounceState>();
+  private previousStatuses = new Map<string, JointStatus>();
   private squatPhase: SquatPhase = 'standing';
   private repCount = 0;
   private minKneeInRep = 180;
@@ -110,6 +112,7 @@ export class PoseEngine {
   public reset(): void {
     this.smoothedFrame = null;
     this.debounceMap.clear();
+    this.previousStatuses.clear();
     this.squatPhase = 'standing';
     this.repCount = 0;
     this.minKneeInRep = 180;
@@ -267,6 +270,7 @@ export class PoseEngine {
     }
 
     const evaluations: JointEvaluation[] = [];
+    const events: PoseEvent[] = [];
     const t = frame.timestampSeconds;
 
     for (const check of ruleSet.checks) {
@@ -274,10 +278,21 @@ export class PoseEngine {
       const hasLowConf = resolved.joints.some(
         (jk) => frame.joints[jk].confidence < ruleSet.confidenceThreshold,
       );
+      const prevStatus = this.previousStatuses.get(check.id);
 
       if (hasLowConf) {
         const status = this.applyDebounce(check.id, 'low_confidence', t, 0.05);
         jointStatuses[resolved.anchorJoint] = 'low_confidence';
+        if (status === 'low_confidence' && prevStatus !== 'low_confidence') {
+          events.push({
+            type: 'need_visibility',
+            timestampSeconds: t,
+            checkId: check.id,
+            joint: resolved.anchorJoint,
+            message: `Cannot see ${resolved.anchorJoint} clearly.`,
+          });
+        }
+        this.previousStatuses.set(check.id, status);
         evaluations.push({
           checkId: check.id,
           label: check.label,
@@ -306,6 +321,17 @@ export class PoseEngine {
         check.margin,
       );
       const status = this.applyDebounce(check.id, rawStatus, t, ruleSet.holdDebounceSeconds);
+
+      if ((prevStatus === 'yellow' || prevStatus === 'red') && status === 'green') {
+        events.push({
+          type: 'check_fixed',
+          timestampSeconds: t,
+          checkId: check.id,
+          joint: resolved.anchorJoint,
+          message: `${check.label} fixed.`,
+        });
+      }
+      this.previousStatuses.set(check.id, status);
 
       // Update anchor joint worst color (excluding low confidence handled above)
       const prevColor = jointStatuses[resolved.anchorJoint];
@@ -385,6 +411,12 @@ export class PoseEngine {
           this.squatPhase = 'standing';
           this.repCount += 1;
           repJustCompleted = true;
+          events.push({
+            type: 'rep_completed',
+            timestampSeconds: t,
+            repCount: this.repCount,
+            message: `Rep ${this.repCount} complete.`,
+          });
         } else if (meanKneeAngle < this.minKneeInRep + 5) {
           this.squatPhase = 'bottom';
         }
@@ -465,6 +497,7 @@ export class PoseEngine {
       evaluations,
       activeTip,
       ghost,
+      events,
       worstMoment: this.globalWorstSnapshot,
       isWorstMomentUpdated,
       lowConfidenceCount,

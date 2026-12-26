@@ -2,7 +2,7 @@
 
 ## Scope & Ownership
 - **Repository:** `Jyotirmoy-006/FormCoach`
-- **Track A (this branch: `pose-engine`):** Python Recorder (`recorder/`), Sensor Bridge TCP `:7777` schema, Pure C# `PoseEngine` (`unity/PoseEngine/`), JSON rule files, and automated unit tests (`unity/PoseEngine.Tests/`).
+- **Track A (this branch: `pose-engine`):** Python Recorder (`recorder/`), Sensor Bridge TCP `:7777` schema, Pure C# `PoseEngine` (`unity/Assets/FormCoach/PoseEngine/`), JSON rule files, and automated unit tests (`unity/PoseEngine.Tests/`).
 - **Track B (do NOT modify):** Unity 3D scenes, prefabs, Spatial Mirror rig, Personal Ghost rendering, hand-pointer UI, and PICO Emulator/APK builds (`unity-app`).
 
 ## Product & Research Context
@@ -19,8 +19,9 @@
 3. `tree` (`static` balance, `cameraView: front`, auto-detects raised leg) — hips level, raised knee turnout, torso lean.
 
 ## Architecture Invariants
-- Shared contract lives in `docs/CONTRACT.md`. Never break field names without coordinating Track A + Track B.
-- Pure C# `PoseEngine` has **zero `UnityEngine` graphics dependencies** (`System.Numerics.Vector3` only) so tests run headless outside Unity.
+- Shared contract lives in `docs/CONTRACT.md`. Never break field names without coordinating Track A + Track B via PRs into `main`.
+- Pure C# `PoseEngine` lives under `unity/Assets/FormCoach/PoseEngine/` so Unity compiles it automatically, targeting **`netstandard2.1` + C# 9.0 + `Newtonsoft.Json`** with **zero `UnityEngine` graphics dependencies**.
+- `PoseEvaluation` provides `GhostPose` (calibrated Personal Ghost aligned to live hips) and `Events` (`RepCompleted`, `CheckFixed`, `NeedVisibility`).
 - Only 3D joint positions and visibility scores are stored or streamed — **never video frames or images**.
 - `Recorded Clip` is the deterministic offline default for judges; `Sensor Bridge` (TCP `:7777`) falls back cleanly to `Recorded Clip` on disconnect.
 - `Simulator` mode is always clearly labelled *"Simulated input"*.

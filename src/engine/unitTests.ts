@@ -119,6 +119,50 @@ export function runPoseEngineUnitTests(): UnitTestResult[] {
     return 'Detected Warrior II (L/R) and Tree Pose (L/R) accurately';
   });
 
+  test('ghost_pose_calibrated', 'Personal Ghost', 'Ghost pose uses calibrated bones and aligns to live hips', () => {
+    const engine = new PoseEngine(1.0);
+    engine.setBones({ ...DEFAULT_BONES, torsoLength: 0.60, thigh: 0.50, isCalibrated: true });
+    const frame = buildSimulatedPoseFrame('squat', { ...DEFAULT_SIMULATOR_PARAMS, squatDepth: 0.8 }, DEFAULT_BONES, 0.2);
+    const res = engine.evaluate(frame, DEFAULT_RULES.squat, true);
+
+    const liveMidY = (frame.joints.LeftHip.position.y + frame.joints.RightHip.position.y) * 0.5;
+    const ghostMidY = (res.ghost.LeftHip.y + res.ghost.RightHip.y) * 0.5;
+    assert(Math.abs(liveMidY - ghostMidY) < 0.001, 'Ghost hip midpoint drifted from live hips');
+
+    const shY = (res.ghost.LeftShoulder.y + res.ghost.RightShoulder.y) * 0.5;
+    const shZ = (res.ghost.LeftShoulder.z + res.ghost.RightShoulder.z) * 0.5;
+    const hipZ = (res.ghost.LeftHip.z + res.ghost.RightHip.z) * 0.5;
+    const torso = Math.hypot(shY - ghostMidY, shZ - hipZ);
+    assert(Math.abs(torso - 0.60) < 0.015, `Expected torso ~0.60m, got ${torso.toFixed(3)}m`);
+    return `Aligned to live hips (Δ=${Math.abs(liveMidY - ghostMidY).toFixed(4)}m), torso=${torso.toFixed(2)}m`;
+  });
+
+  test('pose_events', 'Events', 'Emits RepCompleted, CheckFixed, and NeedVisibility events', () => {
+    const engine = new PoseEngine(1.0);
+    // NeedVisibility
+    const occ = buildSimulatedPoseFrame('squat', { ...DEFAULT_SIMULATOR_PARAMS, occludeLeftKnee: true }, DEFAULT_BONES, 0.0);
+    const eOcc = engine.evaluate(occ, DEFAULT_RULES.squat, true);
+    assert(eOcc.events.some((e) => e.type === 'need_visibility'), 'Missing need_visibility event');
+
+    // CheckFixed
+    const wEngine = new PoseEngine(1.0);
+    wEngine.evaluate(buildSimulatedPoseFrame('warrior2', { ...DEFAULT_SIMULATOR_PARAMS, warriorKneeBend: 148 }, DEFAULT_BONES, 0.0), DEFAULT_RULES.warrior2, true);
+    wEngine.evaluate(buildSimulatedPoseFrame('warrior2', { ...DEFAULT_SIMULATOR_PARAMS, warriorKneeBend: 95 }, DEFAULT_BONES, 0.05), DEFAULT_RULES.warrior2, true);
+    const fixed = wEngine.evaluate(buildSimulatedPoseFrame('warrior2', { ...DEFAULT_SIMULATOR_PARAMS, warriorKneeBend: 95 }, DEFAULT_BONES, 0.30), DEFAULT_RULES.warrior2, true);
+    assert(fixed.events.some((e) => e.type === 'check_fixed'), 'Missing check_fixed event');
+
+    // RepCompleted
+    const sEngine = new PoseEngine(1.0);
+    const depths = [0, 0.35, 0.72, 0.96, 0.92, 0.65, 0.28, 0.0];
+    let sawRep = false;
+    depths.forEach((d, i) => {
+      const r = sEngine.evaluate(buildSimulatedPoseFrame('squat', { ...DEFAULT_SIMULATOR_PARAMS, squatDepth: d, squatTorsoLean: 8 }, DEFAULT_BONES, i * 0.4), DEFAULT_RULES.squat, true);
+      if (r.events.some((e) => e.type === 'rep_completed')) sawRep = true;
+    });
+    assert(sawRep, 'Missing rep_completed event');
+    return 'Fired need_visibility, check_fixed, and rep_completed events';
+  });
+
   test('rule_validator', 'Schema', 'JSON rule validator accepts valid rules and rejects broken ranges', () => {
     const ok = validateRuleSetJson(JSON.stringify(DEFAULT_RULES.squat));
     assert(ok.valid, 'Valid squat rule rejected');

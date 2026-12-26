@@ -206,6 +206,18 @@ export interface WorstMomentSnapshot {
   repNumber: number | null;
 }
 
+export type PoseEventType = 'rep_completed' | 'check_fixed' | 'need_visibility';
+
+export interface PoseEvent {
+  type: PoseEventType;
+  timestampSeconds: number;
+  checkId?: string;
+  joint?: CoreJoint;
+  repCount?: number;
+  score?: number;
+  message: string;
+}
+
 export interface PoseEvaluation {
   pose: PoseId;
   timestampSeconds: number;
@@ -217,6 +229,7 @@ export interface PoseEvaluation {
   evaluations: JointEvaluation[];
   activeTip: JointEvaluation | null;
   ghost: Record<CoreJoint, Vec3>;
+  events: PoseEvent[];
   worstMoment: WorstMomentSnapshot | null;
   isWorstMomentUpdated: boolean;
   lowConfidenceCount: number;
