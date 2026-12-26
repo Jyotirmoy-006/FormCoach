@@ -2,7 +2,7 @@
 
 Usage:
   python3 recorder/clip_recorder.py --pose squat --label too_shallow --view side --out recorder/clips/squat_sample.json
-  python3 recorder/clip_recorder.py --pose squat --teach --base-rule unity/PoseEngine/Rules/squat.json --out squat_taught.json
+  python3 recorder/clip_recorder.py --pose squat --teach --base-rule unity/Assets/FormCoach/PoseEngine/Rules/squat.json --out squat_taught.json
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def main() -> None:
     parser.add_argument("--fps", type=int, default=DEFAULT_FPS)
     parser.add_argument("--duration", type=float, default=3.0)
     parser.add_argument("--teach", action="store_true", help="Synthesize JSON rule from 3 good rep frames")
-    parser.add_argument("--base-rule", default="unity/PoseEngine/Rules/squat.json")
+    parser.add_argument("--base-rule", default="unity/Assets/FormCoach/PoseEngine/Rules/squat.json")
     parser.add_argument("--out", default="recorder/clips/sample_clip.json")
     args = parser.parse_args()
 

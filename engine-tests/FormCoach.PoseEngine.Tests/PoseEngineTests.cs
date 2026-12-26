@@ -9,7 +9,7 @@ namespace FormCoach.PoseEngine.Tests;
 public class PoseEngineTests
 {
     private static PoseRuleSet LoadRule(string fileName) =>
-        RuleLoader.LoadFromFile(Path.Combine("..", "PoseEngine", "Rules", fileName));
+        RuleLoader.LoadFromFile(Path.Combine(AppContext.BaseDirectory, "Rules", fileName));
 
     [Fact]
     public void JointAngle_OrthogonalVectors_Returns90Degrees()

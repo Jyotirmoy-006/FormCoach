@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds the pose engine OUTSIDE Unity with the same limits Unity 6 has:
+    netstandard2.1 API surface + C# 9. If it compiles here, it compiles in Unity.
+    Source lives in the Unity project; this file only points at it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>FormCoach.PoseEngine</RootNamespace>
+    <AssemblyName>FormCoach.PoseEngine</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\unity\Assets\FormCoach\PoseEngine\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Same major version Unity ships (com.unity.nuget.newtonsoft-json 3.2.2 = 13.0.2). -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
+  </ItemGroup>
+</Project>

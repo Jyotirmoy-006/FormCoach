@@ -54,7 +54,7 @@ class RecorderContractTests(unittest.TestCase):
         self.assertAlmostEqual(deg, 90.0, places=2)
 
     def test_teach_mode_generates_rule_from_three_reps(self) -> None:
-        rule_path = Path(__file__).resolve().parent.parent / "unity" / "PoseEngine" / "Rules" / "squat.json"
+        rule_path = Path(__file__).resolve().parent.parent / "unity" / "Assets" / "FormCoach" / "PoseEngine" / "Rules" / "squat.json"
         base_rule = json.loads(rule_path.read_text(encoding="utf-8"))
         peaks = [make_synthetic_frame(1.55), make_synthetic_frame(1.57), make_synthetic_frame(1.59)]
         taught = synthesize_teach_mode_rule(base_rule, peaks)

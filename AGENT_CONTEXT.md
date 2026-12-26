@@ -2,7 +2,7 @@
 
 ## Scope & Ownership
 - **Repository:** `Jyotirmoy-006/FormCoach`
-- **Track A (this branch: `pose-engine`):** Python Recorder (`recorder/`), Sensor Bridge TCP `:7777` schema, Pure C# `PoseEngine` (`unity/PoseEngine/`), JSON rule files, and automated unit tests (`unity/PoseEngine.Tests/`).
+- **Track A (this branch: `pose-engine`):** Python Recorder (`recorder/`), Sensor Bridge TCP `:7777` schema, Pure C# `PoseEngine` (`unity/Assets/FormCoach/PoseEngine/`, tests in `engine-tests/`; must stay C# 9 + Newtonsoft.Json, see docs/CONTRACT.md §5), JSON rule files, and automated unit tests (`engine-tests/FormCoach.PoseEngine.Tests/`).
 - **Track B (do NOT modify):** Unity 3D scenes, prefabs, Spatial Mirror rig, Personal Ghost rendering, hand-pointer UI, and PICO Emulator/APK builds (`unity-app`).
 
 ## Product & Research Context
