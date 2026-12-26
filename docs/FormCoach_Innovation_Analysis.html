@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FormCoach – Innovation, Scalability and Feasibility Analysis</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1d2330; font-size: 10.3pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 4px; color: #0f3d5e; }
+  h2 { font-size: 14.5pt; color: #0f3d5e; border-bottom: 2px solid #2a9d8f; padding-bottom: 3px; margin: 20px 0 9px; page-break-after: avoid; }
+  h3 { font-size: 11.3pt; color: #264653; margin: 13px 0 5px; page-break-after: avoid; }
+  p { margin: 4px 0 8px; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.1pt; }
+  tr { page-break-inside: avoid; }
+  th { background: #264653; color: #fff; text-align: left; padding: 5px 6px; font-weight: 600; }
+  td { border-bottom: 1px solid #d9dee5; padding: 5px 6px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fa; }
+  .sub { color: #3d5a6c; font-size: 12pt; margin-bottom: 12px; }
+  .box { border: 1px solid #cfd8e0; border-left: 4px solid #2a9d8f; background: #f7fbfa; padding: 8px 12px; margin: 8px 0 12px; border-radius: 3px; page-break-inside: avoid; }
+  .warn { border-left-color: #e76f51; background: #fff7f4; }
+  .card { border: 1px solid #d3dbe3; border-radius: 5px; padding: 8px 12px 6px; margin: 8px 0 10px; page-break-inside: avoid; }
+  .card h3 { margin-top: 2px; }
+  .kv { font-size: 9.3pt; margin: 2px 0; }
+  .kv b { color: #264653; }
+  .must { background: #e3f4ea; color: #1f7a4d; padding: 1px 7px; border-radius: 9px; font-size: 8.8pt; font-weight: 600; }
+  .should { background: #fff3d6; color: #8a5a00; padding: 1px 7px; border-radius: 9px; font-size: 8.8pt; font-weight: 600; }
+  .later { background: #eceff3; color: #4a5563; padding: 1px 7px; border-radius: 9px; font-size: 8.8pt; font-weight: 600; }
+  .no { background: #fde8e4; color: #a33222; padding: 1px 7px; border-radius: 9px; font-size: 8.8pt; font-weight: 600; }
+  .small { font-size: 8.6pt; color: #5a6675; }
+  .pb { page-break-before: always; }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<h1>Innovation, scalability and feasibility analysis</h1>
+<div class="sub">Which ideas make FormCoach better for real users, which scale, and which fit the 37 days left · 24 Dec 2026</div>
+
+<div class="box">
+<b>Conclusions</b>
+<ol>
+  <li>The current design has a <b>basic flaw</b>. In a headset you can't see your own knees while squatting, so tips attached to your own body are invisible. The fix is a <b>"spatial mirror"</b> layout. It costs almost nothing and must be done.</li>
+  <li>The strongest new idea is the <b>Personal Ghost</b>: the correct form performed by a figure with <i>your</i> body proportions, standing exactly where you stand. Gaps between you and the ghost show the mistake directly. Alo Moves XR and Holo-Body use a fixed instructor, so this is our clearest difference.</li>
+  <li>The key to scaling is <b>Teach Mode</b>. A coach performs 3 good reps and FormCoach generates the rule file automatically. Exercises then grow without new code, and we use the same tool to build our own 3 poses.</li>
+  <li>The key to user feasibility is the <b>Sensor Bridge</b>. A phone or PC runs body tracking and streams the joints to the headset over Wi-Fi. It also removes our biggest technical risk (running the pose model inside the APK).</li>
+  <li>The Must package adds about <b>8.5 working days</b>, or <b>about 5–6 net</b> after the time it saves (Teach Mode replaces hand-tuning; the Sensor Bridge replaces in-APK Live Camera work). That fits. The AI coach stays optional.</li>
+</ol>
+</div>
+
+<!-- 1 -->
+<h2>1. How we judged each idea</h2>
+<table>
+  <tr><th style="width:24%">Criterion</th><th>Question</th></tr>
+  <tr><td>User value</td><td>Does it help a real person exercise better, or set up faster?</td></tr>
+  <tr><td>Judging impact</td><td>Does it raise scores on Innovation, Spatial Design, Technical or Polish (25% each)? Does it use PICO features judges list: multi-window, passthrough, hand and eye input, scene understanding?</td></tr>
+  <tr><td>Feasibility now</td><td>Can it be built and shown in the emulator by our team in the time left?</td></tr>
+  <tr><td>Scalability</td><td>Does it let FormCoach grow (more users, exercises, devices) without rewriting?</td></tr>
+  <tr><td>Risk</td><td>What can go wrong, and is there a fallback?</td></tr>
+</table>
+
+<!-- 2 -->
+<h2>2. Problems real users would hit with the current design</h2>
+<table>
+  <tr><th style="width:30%">Problem</th><th>Why it matters</th></tr>
+  <tr><td><b>You can't see your own body well in a headset.</b></td><td>When you squat and look forward, your knees are below your view. Arrows on your own body would be missed. Walking around your own figure is impossible while holding a pose.</td></tr>
+  <tr><td><b>Something must see your whole body.</b></td><td>Without PICO Motion Trackers, a camera 2–3 m away is needed. Setup must be quick, or users quit.</td></tr>
+  <tr><td><b>Bodies differ.</b></td><td>A tall person and a short person look different in the same correct pose. A fixed-size coach makes overlays misleading. Flexibility also differs, so one target range doesn't fit everyone.</td></tr>
+  <tr><td><b>Hands are busy or held in the pose.</b></td><td>In Warrior II your arms are stretched out. Pinching menu buttons mid-exercise breaks the pose.</td></tr>
+  <tr><td><b>Hand-written rules don't scale.</b></td><td>If every exercise needs a developer to write and tune a JSON file, the library stays tiny.</td></tr>
+  <tr><td><b>Noisy single-camera tracking.</b></td><td>When a joint is hidden (far leg in a side view), the app may give wrong tips, which destroys trust.</td></tr>
+  <tr><td><b>Comfort and safety.</b></td><td>A headset is heavy for long sessions and floor poses. Users must also see their real room so they don't hit furniture.</td></tr>
+</table>
+
+<!-- 3 -->
+<h2 class="pb">3. Innovation candidates</h2>
+<p class="small">Effort is in working days with the AI agent doing most of the coding. Verdict: <span class="must">Must</span> <span class="should">Should</span> <span class="later">Later</span> <span class="no">Skip</span>.</p>
+
+<div class="card">
+<h3>A. Spatial Mirror layout <span class="must">Must</span></h3>
+<p>Show <b>your figure facing you about 2 m ahead</b>, like a mirror, with the ghost overlaid. Add a small <b>side-view panel</b> beside it, so squat depth and back angle are visible while you face forward. Walking around both figures happens in the <b>review and replay</b> step, when you are not holding a pose.</p>
+<p class="kv"><b>Why:</b> fixes the "can't see your knees" flaw. Mirrors are how people already check form in gyms and studios. <b>PICO fit:</b> multi-window spatial layout. <b>Effort:</b> ~0.5 day, because it changes the layout we already planned. <b>Risk:</b> low. One rule to keep everywhere: left/right must be mirrored consistently.</p>
+</div>
+
+<div class="card">
+<h3>B. Personal Ghost – "you, done right" <span class="must">Must</span></h3>
+<p>During a 5-second standing calibration, FormCoach measures <b>your bone lengths</b> (thigh, shin, upper arm, and so on). The reference pose is then rebuilt on <i>your</i> skeleton from its target joint angles (forward kinematics) and placed with its hips on <i>your</i> hips. Where your figure and the ghost overlap, you're correct. Where they separate, the gap <i>is</i> the correction.</p>
+<p class="kv"><b>Why:</b> the clearest visual feedback possible, and it works for any body size. Competitors (Alo Moves XR, Holo-Body) show a fixed instructor. Research (YouMove) showed that overlaying the correct movement on your own body doubled learning compared with video. <b>Effort:</b> ~2 days (calibration, forward kinematics, alignment). <b>Risk:</b> bone lengths from a webcam are noisy. Average them over the calibration window and clamp to human proportions. Fallback: a scaled reference clip.</p>
+</div>
+
+<div class="card">
+<h3>C. Angle arcs + one-tip coach <span class="must">Must</span></h3>
+<p>At the most important wrong joint, show a <b>3D arc of the correct range</b> with a line for your current angle and an arrow showing which way to move. Show <b>only one tip at a time</b>, and speak it. When you fix it, play a short "good" sound and move on to the next issue.</p>
+<p class="kv"><b>Why:</b> turns "your knee is red" into "move it this far, this way". Based on Physio@Home's range wedges, and on a 2025 AR study that found extra information doesn't always help. <b>Effort:</b> ~1 day on top of the planned colors and tips. <b>Risk:</b> low.</p>
+</div>
+
+<div class="card">
+<h3>D. Calibration and visibility-aware coaching <span class="must">Must</span></h3>
+<p>A guided <b>"stand here" step</b> checks distance, framing and lighting, and detects which way the camera faces. During exercise, joints with low confidence are <b>greyed out instead of judged</b>. The coach says what it needs, for example "Turn sideways so I can see your knees" or "Step back, I can't see your feet."</p>
+<p class="kv"><b>Why:</b> wrong tips are worse than no tips, and this keeps users' trust. It also makes setup self-explaining (Spatial Design: onboarding). <b>Effort:</b> ~1.5 days. <b>Risk:</b> low. Feeds the Personal Ghost calibration.</p>
+</div>
+
+<div class="card">
+<h3>E. Teach Mode – make a new exercise in about a minute <span class="must">Must</span> (core version)</h3>
+<p>A coach (or we) records 3 good reps or a good hold. FormCoach computes the typical range of every joint angle (average ± a margin from the spread). It also finds the angles that matter most (the ones that change most in a squat, or stay most stable in a hold), and proposes a rule file. The coach picks which checks to keep and edits the tip text. The output is an <b>exercise pack</b>: a rule file plus a reference clip.</p>
+<p class="kv"><b>Why:</b> this is what makes FormCoach scalable. Content grows without code, and yoga teachers, physios and trainers can create it. We also use it to build and tune our own 3 poses, so it saves time. Demo moment: "add a new exercise in 60 seconds". <b>Effort:</b> ~2 days for a PC tool (Python, extending the recorder). An in-headset editor is later. <b>Risk:</b> automatic ranges can be too tight or too loose. Keep human review and minimum and maximum margins, and test against "bad" clips.</p>
+</div>
+
+<div class="card">
+<h3>F. Sensor Bridge – bring your own sensor <span class="must">Must</span></h3>
+<p>Any device that can see you sends joint data to the headset over the local network. Joint data is small, about 33 points × 30 per second. Version 1 is the PC: the recorder streams live to the app, and in the emulator this works over the standard host connection. Version 2 is a phone web page using MediaPipe in the browser, so any phone can act as the sensor. The headset app treats the stream like any other input mode.</p>
+<p class="kv"><b>Why:</b> solves "something must see your body" with a device everyone owns. It also <b>replaces the risky in-APK pose model</b>: Live mode works even if the model is too slow under the emulator's ARM translation. Later, it gives multi-camera accuracy (front + side). <b>Effort:</b> ~1.5 days for PC streaming; the phone page is +1.5 days (Should). <b>Risk:</b> network latency. Use timestamps and smoothing, and fall back to recorded clips.</p>
+</div>
+
+<div class="card">
+<h3>G. Hands-free body control <span class="should">Should</span></h3>
+<p>Control the session with your body, which is already tracked. Holding the start pose for 2 seconds starts the set. Raising both hands above your head pauses. Stepping out of frame ends it. Menus use hand pointer or gaze only <i>between</i> sets.</p>
+<p class="kv"><b>Why:</b> you never break the pose to press a button. It feels natural and shows off the tracking. <b>Effort:</b> ~1 day (simple pose gestures reusing the rule engine). <b>Risk:</b> accidental triggers. Require a hold time.</p>
+</div>
+
+<div class="card">
+<h3>H. Look-to-explain (eye gaze) <span class="should">Should</span> (stretch)</h3>
+<p>Look at a colored joint on your mirror figure for one second. It enlarges, shows its angle arc, and the coach explains why it matters, for example "knees past toes put more load on the knee".</p>
+<p class="kv"><b>Why:</b> uses PICO eye input, which judges list, in a meaningful way and keeps the hands free. The emulator supports gaze input (<code>gaze_input_v1</code>, verified). <b>Effort:</b> ~1 day. <b>Risk:</b> medium; Unity gaze integration with the PICO SDK is untested. Fallback: hand-ray pointing.</p>
+</div>
+
+<div class="card">
+<h3>I. Passthrough room and safe placement <span class="should">Should</span></h3>
+<p>Run in <b>passthrough</b> so users see their real room. Place the mirror and ghost on the floor in a free area in front of the user, and show a soft boundary for the exercise space. In the emulator, passthrough is simulated with preset room backgrounds (verified: <code>livingroom_day</code>).</p>
+<p class="kv"><b>Why:</b> safety and comfort, plus the "coach in your living room" effect for the video. Uses passthrough and scene features judges list. <b>Effort:</b> ~1 day. <b>Risk:</b> real floor detection can't be validated in the emulator. Use a fixed floor height with manual adjustment, and label it honestly.</p>
+</div>
+
+<div class="card">
+<h3>J. Movement quality metrics and progress <span class="should">Should</span></h3>
+<p>From the same data, measure squat <b>depth consistency</b> and <b>tempo</b>, <b>left/right difference</b> (Warrior II on both sides), and <b>balance sway</b> in Tree Pose (how much your hip centre moves). Show the trend across sessions ("Your squats are 12° deeper than last week").</p>
+<p class="kv"><b>Why:</b> motivation and visible progress, which is what keeps users coming back. Cheap, because the data already exists. <b>Effort:</b> ~1.5 days. <b>Risk:</b> low. Store sessions on the device as JSON.</p>
+</div>
+
+<div class="card">
+<h3>K. Adaptive targets and safety <span class="should">Should</span></h3>
+<p>Choose a level (Beginner, Regular, Advanced) that widens or narrows the target ranges. A "This hurts" stop control ends the set and suggests an easier variation. The app shows a "not medical advice" note on first launch.</p>
+<p class="kv"><b>Why:</b> people have different flexibility, and safety builds trust with users and judges. <b>Effort:</b> ~0.5 day. <b>Risk:</b> low.</p>
+</div>
+
+<div class="card">
+<h3>L. AI coach (frontier model) <span class="should">Should</span> (optional category)</h3>
+<p>Two uses, both grounded in our own measured data, never in raw video:</p>
+<ul>
+  <li><b>Session coach:</b> turns the session numbers into a short personal summary and next-session plan.</li>
+  <li><b>Rule assistant in Teach Mode:</b> a coach types "keep knees behind toes, chest up". The AI drafts the matching checks and tip wording. The draft is validated against the rule format and must be approved by a human.</li>
+</ul>
+<p class="kv"><b>Why:</b> qualifies for Best Use of Frontier Models in a meaningful way. <b>Effort:</b> ~2 days. <b>Risk:</b> the API key can't go in the APK, which needs a small server, and judges may be offline. Built-in template text is always the fallback, and the AI never decides safety ranges alone.</p>
+</div>
+
+<div class="card">
+<h3>M. Trainer review and sharing <span class="later">Later</span></h3>
+<p>Export a session, joints only, so a trainer or physio can review it in 3D and pin notes to a joint and moment (as in the FenceXR research). Strong for physio and gym business use, but too big for this deadline.</p>
+</div>
+
+<div class="card">
+<h3>N. PICO Motion Tracker input <span class="later">Later</span> (headset version)</h3>
+<p>Plug PICO's Body Tracking API into the same input layer. The 5-tracker mode with thigh trackers is best for knee and hip angles. This can't be tested without hardware, so we keep the input layer ready and mention it in the video.</p>
+</div>
+
+<div class="card">
+<h3>Ideas we rejected <span class="no">Skip</span></h3>
+<ul>
+  <li><b>Floor yoga and lying poses:</b> a headset is uncomfortable there, and the camera often can't see the body.</li>
+  <li><b>Gamification such as points, leaderboards and avatars:</b> lots of work, and it distracts from form, which is our core.</li>
+  <li><b>Training our own AI pose classifier:</b> needs data and time, and it can't explain its decisions.</li>
+  <li><b>Many exercises:</b> 3 polished ones beat 15 rough ones. Teach Mode shows the scaling instead.</li>
+  <li><b>AI-generated target ranges without human review:</b> a safety risk.</li>
+</ul>
+</div>
+
+<!-- 4 -->
+<h2 class="pb">4. Scoring summary</h2>
+<p class="small">1 = low, 5 = high. Risk: 5 = lowest risk.</p>
+<table>
+  <tr><th>Idea</th><th>User value</th><th>Judging impact</th><th>Feasible now</th><th>Scalability</th><th>Risk</th><th>Days</th><th>Verdict</th></tr>
+  <tr><td>A. Spatial Mirror</td><td>5</td><td>4</td><td>5</td><td>3</td><td>5</td><td>0.5</td><td><span class="must">Must</span></td></tr>
+  <tr><td>B. Personal Ghost</td><td>5</td><td>5</td><td>4</td><td>4</td><td>3</td><td>2</td><td><span class="must">Must</span></td></tr>
+  <tr><td>C. Angle arcs + one tip</td><td>5</td><td>4</td><td>5</td><td>3</td><td>5</td><td>1</td><td><span class="must">Must</span></td></tr>
+  <tr><td>D. Calibration + visibility</td><td>5</td><td>4</td><td>5</td><td>4</td><td>4</td><td>1.5</td><td><span class="must">Must</span></td></tr>
+  <tr><td>E. Teach Mode (PC tool)</td><td>4</td><td>5</td><td>4</td><td>5</td><td>4</td><td>2</td><td><span class="must">Must</span></td></tr>
+  <tr><td>F. Sensor Bridge (PC)</td><td>4</td><td>4</td><td>5</td><td>5</td><td>4</td><td>1.5</td><td><span class="must">Must</span></td></tr>
+  <tr><td>F2. Phone web sensor</td><td>5</td><td>4</td><td>3</td><td>5</td><td>3</td><td>1.5</td><td><span class="should">Should</span></td></tr>
+  <tr><td>G. Hands-free body control</td><td>4</td><td>4</td><td>4</td><td>3</td><td>4</td><td>1</td><td><span class="should">Should</span></td></tr>
+  <tr><td>H. Look-to-explain</td><td>3</td><td>4</td><td>3</td><td>2</td><td>3</td><td>1</td><td><span class="should">Should</span></td></tr>
+  <tr><td>I. Passthrough placement</td><td>4</td><td>4</td><td>4</td><td>3</td><td>4</td><td>1</td><td><span class="should">Should</span></td></tr>
+  <tr><td>J. Metrics + progress</td><td>4</td><td>3</td><td>5</td><td>4</td><td>5</td><td>1.5</td><td><span class="should">Should</span></td></tr>
+  <tr><td>K. Adaptive targets + safety</td><td>4</td><td>3</td><td>5</td><td>4</td><td>5</td><td>0.5</td><td><span class="should">Should</span></td></tr>
+  <tr><td>L. AI coach</td><td>3</td><td>4</td><td>3</td><td>4</td><td>2</td><td>2</td><td><span class="should">Should</span></td></tr>
+  <tr><td>M. Trainer review</td><td>4</td><td>3</td><td>2</td><td>5</td><td>3</td><td>4+</td><td><span class="later">Later</span></td></tr>
+  <tr><td>N. Motion Trackers</td><td>5</td><td>3</td><td>1</td><td>5</td><td>2</td><td>–</td><td><span class="later">Later</span></td></tr>
+</table>
+
+<!-- 5 -->
+<h2>5. Recommended package for the hackathon</h2>
+<table>
+  <tr><th style="width:18%">Tier</th><th>Ideas</th><th style="width:14%">Extra days</th></tr>
+  <tr><td><span class="must">Must</span></td><td>A Spatial Mirror · B Personal Ghost · C Angle arcs + one tip · D Calibration + visibility · E Teach Mode (PC) · F Sensor Bridge (PC)</td><td>≈ 8.5</td></tr>
+  <tr><td><span class="should">Should</span> (in this order)</td><td>K Adaptive targets · G Hands-free control · J Metrics · I Passthrough placement · F2 Phone sensor · H Look-to-explain · L AI coach</td><td>≈ 9 (do as time allows)</td></tr>
+</table>
+
+<h3>Does it fit the time?</h3>
+<ul>
+  <li>About 30 development days remain before the 25 Jan feature freeze.</li>
+  <li>The base plan already covers the engine, recordings, spatial app and replay.</li>
+  <li>The Must tier adds about 8.5 days, but saves about 3 days:
+    <ul>
+      <li>Teach Mode replaces hand-tuning the 3 poses (about 1.5 days saved).</li>
+      <li>The Sensor Bridge replaces the in-APK Live Camera work (about 1.5 days saved).</li>
+    </ul>
+    The real addition is <b>about 5–6 days</b>, which fits.</li>
+  <li>The Should items are done in order until 20 Jan. Whatever isn't done by then is dropped.</li>
+</ul>
+
+<!-- 6 -->
+<h2>6. Making it feasible for real users</h2>
+<h3>6.1 Three hardware tiers, one app</h3>
+<table>
+  <tr><th style="width:20%">Tier</th><th>What the user has</th><th>What they get</th></tr>
+  <tr><td><b>0 – No sensor</b></td><td>Just the headset</td><td>Learn mode: the ghost coach, replays of example mistakes and the simulator. Users learn correct form even without tracking.</td></tr>
+  <tr><td><b>1 – Phone or webcam</b></td><td>Headset + phone or PC on the floor or a table, 2–3 m away</td><td>Full live coaching through the Sensor Bridge.</td></tr>
+  <tr><td><b>2 – PICO Motion Trackers</b></td><td>Headset + trackers (5 recommended)</td><td>Live coaching with no camera at all (future).</td></tr>
+</table>
+
+<h3>6.2 Setup target: 3 steps, under 60 seconds</h3>
+<ol>
+  <li>Open FormCoach and scan the QR code shown in the headset with your phone. The phone opens the sensor page; no app install.</li>
+  <li>Lean the phone against something 2–3 m away. The headset shows a live framing check ("Step back", "Good").</li>
+  <li>Stand still for 5 seconds (calibration), then start.</li>
+</ol>
+
+<h3>6.3 Comfort, safety and accessibility</h3>
+<ul>
+  <li>Standing poses only, sessions of 5–10 minutes, passthrough on by default.</li>
+  <li>Voice tips and large, high-contrast text. Nothing important hides below eye level.</li>
+  <li>Beginner levels with wider ranges, a stop button, and a "not medical advice" note.</li>
+  <li><b>Privacy:</b> only joint positions are processed and stored, never images or video. This is a strong selling point for health and physio use.</li>
+</ul>
+
+<!-- 7 -->
+<h2 class="pb">7. Making it scalable</h2>
+<table>
+  <tr><th style="width:24%">Dimension</th><th>How FormCoach scales</th></tr>
+  <tr><td><b>Exercises</b></td><td><b>Exercise packs</b>: one rule file + one reference clip + metadata (name, level, camera view, tips). Teach Mode creates them without code. Packs can be downloaded later, so new exercises don't need an app update.</td></tr>
+  <tr><td><b>Sensors and devices</b></td><td>All input arrives as the same <code>PoseFrame</code>, whether it comes from webcam, phone, PC, recording, simulator or Motion Trackers. Adding a sensor means adding one small adapter.</td></tr>
+  <tr><td><b>Platforms</b></td><td>The pose engine is pure C# with no graphics code. The same engine can run in a phone or tablet build later, and the PICO app stays the premium 3D experience.</td></tr>
+  <tr><td><b>Languages</b></td><td>Tips are text in the rule files, and voice uses the system's text-to-speech, so translation is a data task.</td></tr>
+  <tr><td><b>Content creators</b></td><td>Yoga teachers, physios and trainers use Teach Mode to create their own programs. This mirrors how Kemtai and Kaia serve professionals.</td></tr>
+  <tr><td><b>Quality</b></td><td>Every exercise pack comes with test clips (good and bad). Automatic tests check that the good clip scores green and each bad clip triggers its tip, so new content can't silently break.</td></tr>
+  <tr><td><b>Cost</b></td><td>Everything runs on the user's devices, so there's no server cost per user. Only the optional AI coach uses a server.</td></tr>
+  <tr><td><b>Business paths (future)</b></td><td>Consumers (home fitness and yoga), professionals (physio clinics, studios, gyms) and creators selling exercise packs.</td></tr>
+</table>
+
+<!-- 8 -->
+<h2>8. Changes to the roadmap</h2>
+<table>
+  <tr><th style="width:18%">Phase</th><th>Change</th></tr>
+  <tr><td>2. Pose engine</td><td>Add bone-length calibration, confidence and visibility handling, and joint-importance ranking for one-tip selection.</td></tr>
+  <tr><td>3. Recordings</td><td>Extend the recorder into <b>Teach Mode</b> (auto rule generation) and add <b>live streaming</b> (Sensor Bridge v1).</td></tr>
+  <tr><td>Spike (~4 Jan)</td><td>The in-APK pose model is no longer required. Test it only if time allows.</td></tr>
+  <tr><td>4. Spatial app</td><td>Spatial Mirror layout, Personal Ghost, angle arcs, calibration screen, passthrough room background.</td></tr>
+  <tr><td>5. Extras</td><td>Adaptive targets, hands-free body control, metrics and progress, phone sensor page, look-to-explain, in that order.</td></tr>
+  <tr><td>6. AI coach</td><td>Unchanged (optional), now with the Teach Mode rule assistant.</td></tr>
+  <tr><td>8. Video</td><td>Open with the Personal Ghost gap closing as the user corrects. Show "a new exercise in 60 seconds" with Teach Mode.</td></tr>
+</table>
+
+<!-- 9 -->
+<h2>9. Risks of the new ideas</h2>
+<table>
+  <tr><th style="width:30%">Risk</th><th>Mitigation</th></tr>
+  <tr><td>Noisy bone lengths make the Personal Ghost wobble</td><td>Average over calibration, lock lengths afterwards, clamp to human proportions; fallback to a scaled clip.</td></tr>
+  <tr><td>Teach Mode produces bad ranges</td><td>Minimum and maximum margins, human review, and automatic tests against bad clips.</td></tr>
+  <tr><td>Sensor Bridge latency or connection drops</td><td>Timestamps, smoothing, "sensor lost" message, automatic fallback to recorded clips.</td></tr>
+  <tr><td>Judges can't use the Sensor Bridge</td><td>Recorded Clip stays the default. The bridge is shown in the video and documented as optional.</td></tr>
+  <tr><td>Scope creep</td><td>Hard order of the Should list, cut-off on 20 Jan, feature freeze on 25 Jan.</td></tr>
+</table>
+
+<h2>10. Evidence behind the key choices</h2>
+<ul class="small">
+  <li>Overlay of the correct movement on the user's body improved learning about 2× versus video – YouMove (Autodesk Research, UIST 2013).</li>
+  <li>Target-range "wedges" at the joint for exercise guidance – Physio@Home (CHI 2015).</li>
+  <li>The best viewpoint depends on the exercise; more information doesn't always help – arXiv:2510.00407 (2025).</li>
+  <li>Ghost avatar vs deviation overlay and joint-anchored feedback on 3D replays from one phone video – FenceXR, arXiv:2609.19505 (2026).</li>
+  <li>Camera-based exercise corrections matched physiotherapists' agreement – Kaia Health study (JMIR).</li>
+  <li>PICO emulator gaze input (<code>gaze_input_v1</code>) and passthrough background scenes – verified in the installed PICO Emulator 6.3.1 tooling.</li>
+  <li>Competitor details: see <i>FormCoach_Market_Research.pdf</i>.</li>
+</ul>
+
+</body>
+</html>

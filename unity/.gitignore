@@ -1,0 +1,9 @@
+Library/
+Temp/
+Logs/
+*.csproj
+*.slnx
+.vscode/Builds/
+*.apk
+*.bak
+UserSettings/
