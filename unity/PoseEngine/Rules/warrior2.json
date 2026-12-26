@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "pose": "warrior2",
+  "title": "Warrior II",
+  "type": "static",
+  "cameraView": "front",
+  "autoDetectSide": true,
+  "confidenceThreshold": 0.6,
+  "holdDebounceSeconds": 0.18,
+  "description": "Static standing hold that auto-detects the front bent leg and checks knee bend, level arms, and upright spine.",
+  "checks": [
+    {
+      "id": "warrior2_front_knee",
+      "label": "Front Knee Bend",
+      "metric": "joint_angle",
+      "joints": ["RightHip", "RightKnee", "RightAnkle"],
+      "anchorJoint": "RightKnee",
+      "sideBound": "active",
+      "targetMin": 82,
+      "targetMax": 108,
+      "margin": 18,
+      "priority": 1,
+      "tipLow": "Ease slightly out of the lunge so your knee stays stacked over your ankle.",
+      "tipHigh": "Bend your front knee deeper toward a 90 degree right angle.",
+      "arrowDirectionLow": [0, 1, 0],
+      "arrowDirectionHigh": [0, -1, 0]
+    },
+    {
+      "id": "warrior2_arms_level",
+      "label": "Arms Level",
+      "metric": "arm_level",
+      "joints": ["LeftWrist", "RightWrist"],
+      "anchorJoint": "RightWrist",
+      "axis": "horizontal",
+      "sideBound": "none",
+      "targetMin": 0,
+      "targetMax": 7,
+      "margin": 7,
+      "priority": 2,
+      "tipLow": "Keep both wrists along the same shoulder line.",
+      "tipHigh": "Level your arms straight out to shoulder height.",
+      "arrowDirectionLow": [0, 1, 0],
+      "arrowDirectionHigh": [0, 1, 0]
+    },
+    {
+      "id": "warrior2_torso_vertical",
+      "label": "Torso Vertical",
+      "metric": "axis_tilt",
+      "joints": ["RightHip", "RightShoulder"],
+      "anchorJoint": "RightShoulder",
+      "axis": "vertical",
+      "sideBound": "none",
+      "targetMin": 0,
+      "targetMax": 9,
+      "margin": 8,
+      "priority": 3,
+      "tipLow": "Stack shoulders directly above your hips.",
+      "tipHigh": "Draw your torso upright instead of leaning toward your front leg.",
+      "arrowDirectionLow": [0, 1, 0],
+      "arrowDirectionHigh": [1, 0.3, 0]
+    }
+  ]
+}

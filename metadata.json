@@ -1,0 +1,6 @@
+{
+  "name": "FormCoach",
+  "description": "3D spatial movement coach with personal ghost comparison, joint angle arcs, one-tip-at-a-time feedback, worst-moment replay, and explainable JSON pose rules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
