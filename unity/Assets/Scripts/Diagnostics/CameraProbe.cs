@@ -16,9 +16,16 @@ namespace FormCoach.Diagnostics
         WebCamTexture _cam;
         int _framesThisWindow;
 
+        // Off by default: it holds the webcam, which the emulator's webcam hand tracking also needs.
+        // Enable with: adb shell touch /sdcard/Android/data/com.formcoach.app/files/camprobe
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
+            if (!System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "camprobe")))
+            {
+                Debug.Log($"{Tag} disabled (no camprobe flag file)");
+                return;
+            }
             new GameObject("CameraProbe").AddComponent<CameraProbe>();
         }
 
