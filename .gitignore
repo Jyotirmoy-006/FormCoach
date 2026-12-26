@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 node_modules/
 build/
 dist/
@@ -6,3 +7,34 @@ coverage/
 *.log
 .env*
 !.env.example
+=======
+# Python recorder
+recorder/.venv/
+recorder/models/*.task
+recorder/clips/
+__pycache__/
+*.pyc
+
+# Personal data and local evidence (body recordings, logs, screenshots)
+evidence/
+*.log
+
+# Builds
+*.apk
+*.aab
+**/Builds/
+
+# Node (pico-cli is installed outside the repo)
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+
+# Secrets
+.env
+*.key
+*.keystore
+>>>>>>> eeb9d12e6ee24615de50a83b8881a8c27147fcfa
