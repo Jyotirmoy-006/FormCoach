@@ -8,7 +8,8 @@ namespace FormCoach.App
     /// <summary>
     /// Auto-playing demo: the Simulator input runs a scripted programme (good form, then common
     /// mistakes) through the real pose engine, and the result is shown on a Spatial Mirror figure.
-    /// Needs no input at all, so it doubles as the judge-safe fallback mode.
+    /// Needs no input at all, so it doubles as the judge-safe default/fallback mode, while the
+    /// hand-pointer SpatialMenu lets users pick Pose and Mode directly.
     /// Logs one summary line per second to logcat with tag "[FormCoach]".
     /// </summary>
     public sealed class FormCoachDemo : MonoBehaviour
@@ -27,12 +28,20 @@ namespace FormCoach.App
         ArcOverlay _arc, _sideArc;
         InfoPanel _panel;
         VoiceCoach _voice;
+        SpatialMenu _menu;
+        HandPointer _pointer;
         Engine _engine;
+
         readonly List<Segment> _program = new List<Segment>();
         readonly SimulatorSettings _sim = new SimulatorSettings();
         int _segment = -1;
         float _segmentStart;
         float _nextLog;
+
+        AppMode _mode = AppMode.AutoDemo;
+        string _selectedPose = "squat";
+        int _simFormMode; // 0 = Auto (Good/Mistake), 1 = Good, 2 = Mistake
+        float _simStart;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() => new GameObject("FormCoachDemo").AddComponent<FormCoachDemo>();
@@ -73,12 +82,19 @@ namespace FormCoach.App
 
             _panel = InfoPanel.Create(stage, new Vector3(0f, 2.15f, 0f));
             _voice = gameObject.AddComponent<VoiceCoach>();
+            _menu = SpatialMenu.Create(stage, new Vector3(-1.02f, 1.32f, -0.20f), Quaternion.Euler(0f, -22f, 0f));
+            _menu.OnModeSelected += SetMode;
+            _menu.OnPoseSelected += SelectPose;
+            _menu.OnSimFormCycle += CycleSimForm;
+            _pointer = gameObject.AddComponent<HandPointer>();
+
             NextSegment();
         }
 
+        static float Wave(float t, float period) => 0.5f - 0.5f * Mathf.Cos(t * 2f * Mathf.PI / period);
+
         void BuildProgram()
         {
-            float Wave(float t, float period) => 0.5f - 0.5f * Mathf.Cos(t * 2f * Mathf.PI / period);
             _program.Add(new Segment { Pose = "squat", Label = "Good squats", Seconds = 10f,
                 Drive = (s, t) => { s.SquatDepth = 0.95f * Wave(t, 2.6f); s.SquatTorsoLeanDeg = 8f; s.SquatKneeCaveDeg = 0f; } });
             _program.Add(new Segment { Pose = "squat", Label = "Mistake: too shallow", Seconds = 9f,
@@ -95,6 +111,75 @@ namespace FormCoach.App
                 Drive = (s, t) => { s.TreeTurnoutDeg = 25f; s.ActiveSide = PoseSide.Left; } });
         }
 
+        void SetMode(AppMode mode)
+        {
+            _mode = mode;
+            _simStart = Time.time;
+            _engine = new Engine();
+            _voice?.OnPoseChanged();
+            if (mode == AppMode.AutoDemo)
+            {
+                _segment = -1;
+                NextSegment();
+            }
+            else if (mode == AppMode.RecordedClip)
+            {
+                // Recorded Clip assets are added in Task 3; keep Auto Demo active as safe fallback.
+                _segment = -1;
+                NextSegment();
+                Debug.Log($"[FormCoach] mode=RecordedClip pose={_selectedPose} fallback=AutoDemo");
+            }
+            else
+            {
+                _sim.Pose = _selectedPose;
+                Debug.Log($"[FormCoach] mode=Simulator pose={_selectedPose} form={SimFormName()}");
+            }
+            RefreshMenu();
+        }
+
+        void SelectPose(string pose)
+        {
+            _selectedPose = pose;
+            _simStart = Time.time;
+            _engine = new Engine();
+            _voice?.OnPoseChanged();
+            if (_mode == AppMode.AutoDemo) _mode = AppMode.Simulator;
+            _sim.Pose = _selectedPose;
+            Debug.Log($"[FormCoach] select pose={_selectedPose} mode={_mode}");
+            RefreshMenu();
+        }
+
+        void CycleSimForm()
+        {
+            _simFormMode = (_simFormMode + 1) % 3;
+            if (_mode == AppMode.AutoDemo)
+            {
+                _mode = AppMode.Simulator;
+                _simStart = Time.time;
+                _engine = new Engine();
+                _voice?.OnPoseChanged();
+                _sim.Pose = _selectedPose;
+            }
+            Debug.Log($"[FormCoach] simForm={SimFormName()}");
+            RefreshMenu();
+        }
+
+        string SimFormName() => _simFormMode == 1 ? "Good" : _simFormMode == 2 ? "Mistake" : "Auto";
+
+        void RefreshMenu()
+        {
+            if (_menu == null) return;
+            string shownPose = (_mode == AppMode.AutoDemo || _mode == AppMode.RecordedClip) && _segment >= 0
+                ? _program[_segment].Pose
+                : _selectedPose;
+            string status = _mode == AppMode.AutoDemo
+                ? "Auto Demo (default)"
+                : _mode == AppMode.RecordedClip
+                    ? "Clip pending -> Demo fallback"
+                    : $"Simulator: {_selectedPose}";
+            _menu.SetState(_mode, shownPose, $"Sim Form: {SimFormName()}", status);
+        }
+
         void NextSegment()
         {
             _segment = (_segment + 1) % _program.Count;
@@ -103,20 +188,60 @@ namespace FormCoach.App
             _sim.Pose = seg.Pose;
             _engine = new Engine();
             _voice?.OnPoseChanged();
+            RefreshMenu();
             Debug.Log($"[FormCoach] segment {_segment}: {seg.Pose} - {seg.Label}");
+        }
+
+        string DriveManualSimulator(string pose, float t)
+        {
+            bool mistake = _simFormMode == 2 || (_simFormMode == 0 && (Mathf.FloorToInt(t / 5f) % 2 == 1));
+            _sim.Pose = pose;
+            _sim.SquatKneeCaveDeg = 0f;
+            if (pose == "warrior2")
+            {
+                _sim.ActiveSide = PoseSide.Right;
+                _sim.WarriorKneeDeg = mistake ? 150f : 95f;
+                return mistake ? "Mistake: front knee too straight" : "Good Warrior II";
+            }
+            if (pose == "tree")
+            {
+                _sim.ActiveSide = PoseSide.Left;
+                _sim.TreeTurnoutDeg = mistake ? 25f : 75f;
+                return mistake ? "Mistake: knee not open" : "Good Tree Pose";
+            }
+            _sim.SquatDepth = (mistake ? 0.55f : 0.95f) * Wave(t, 2.6f);
+            _sim.SquatTorsoLeanDeg = 8f;
+            return mistake ? "Mistake: too shallow" : "Good squats";
         }
 
         void Update()
         {
             if (_rules == null) return;
-            var seg = _program[_segment];
-            float t = Time.time - _segmentStart;
-            if (t >= seg.Seconds) { NextSegment(); seg = _program[_segment]; t = 0f; }
 
-            var rule = _rules.Get(seg.Pose);
+            string activePose;
+            string segLabel;
+            string badge;
+
+            if (_mode == AppMode.Simulator)
+            {
+                activePose = _selectedPose;
+                segLabel = DriveManualSimulator(activePose, Time.time - _simStart);
+                badge = "SIMULATED INPUT";
+            }
+            else
+            {
+                var seg = _program[_segment];
+                float t = Time.time - _segmentStart;
+                if (t >= seg.Seconds) { NextSegment(); seg = _program[_segment]; t = 0f; }
+                activePose = seg.Pose;
+                segLabel = seg.Label;
+                seg.Drive(_sim, t);
+                badge = _mode == AppMode.RecordedClip ? "CLIP PENDING - DEMO" : "SIMULATED INPUT";
+            }
+
+            var rule = _rules.Get(activePose);
             if (rule == null) return;
 
-            seg.Drive(_sim, t);
             var frame = SimulatorPoseInputSource.BuildFrame(_sim, Time.time);
             var eval = _engine.Evaluate(frame, rule);
             _figure.Show(frame, eval.JointStatuses);
@@ -136,12 +261,12 @@ namespace FormCoach.App
             string stats = rule.Type == "dynamic"
                 ? $"Score {eval.Score}   Reps {eval.RepCount}   {eval.SquatPhase}"
                 : $"Score {eval.Score}   Side {eval.DetectedSide}";
-            _panel.Set($"{rule.Title}  -  {seg.Label}", "SIMULATED INPUT", tipText, tipColor, stats);
+            _panel.Set($"{rule.Title}  -  {segLabel}", badge, tipText, tipColor, stats);
 
             if (Time.time >= _nextLog)
             {
                 _nextLog = Time.time + 1f;
-                Debug.Log($"[FormCoach] pose={seg.Pose} score={eval.Score} reps={eval.RepCount} phase={eval.SquatPhase} side={eval.DetectedSide} tip={(tip != null ? tip.CheckId + ":" + tip.Status : "none")}");
+                Debug.Log($"[FormCoach] mode={_mode} pose={activePose} score={eval.Score} reps={eval.RepCount} phase={eval.SquatPhase} side={eval.DetectedSide} tip={(tip != null ? tip.CheckId + ":" + tip.Status : "none")}");
             }
         }
     }
