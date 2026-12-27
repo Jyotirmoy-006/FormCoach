@@ -9,7 +9,7 @@ namespace FormCoach.App
     /// Auto-playing demo: the Simulator input runs a scripted programme (good form, then common
     /// mistakes) through the real pose engine, and the result is shown on a Spatial Mirror figure.
     /// Needs no input at all, so it doubles as the judge-safe default/fallback mode, while the
-    /// hand-pointer SpatialMenu lets users pick Pose and Mode directly.
+    /// hand-pointer SpatialMenu lets users pick Pose and Mode (Demo / Simulator / Recorded Clip).
     /// Logs one summary line per second to logcat with tag "[FormCoach]".
     /// </summary>
     public sealed class FormCoachDemo : MonoBehaviour
@@ -23,6 +23,7 @@ namespace FormCoach.App
         }
 
         RuleLibrary _rules;
+        ClipLibrary _clips;
         PoseFigure _figure;
         PoseFigure _sideFigure;
         ArcOverlay _arc, _sideArc;
@@ -43,12 +44,19 @@ namespace FormCoach.App
         int _simFormMode; // 0 = Auto (Good/Mistake), 1 = Good, 2 = Mistake
         float _simStart;
 
+        int _clipIndex;
+        RecordedClipDto _activeClip;
+        RecordedClipPoseInputSource _clipSource;
+        PoseFrame _clipFrame;
+        float _clipTimer;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() => new GameObject("FormCoachDemo").AddComponent<FormCoachDemo>();
 
         void Start()
         {
             _rules = RuleLibrary.Load();
+            _clips = ClipLibrary.Load();
             BuildProgram();
 
             var stage = new GameObject("Stage").transform;
@@ -85,7 +93,7 @@ namespace FormCoach.App
             _menu = SpatialMenu.Create(stage, new Vector3(-1.02f, 1.32f, -0.20f), Quaternion.Euler(0f, -22f, 0f));
             _menu.OnModeSelected += SetMode;
             _menu.OnPoseSelected += SelectPose;
-            _menu.OnSimFormCycle += CycleSimForm;
+            _menu.OnSimFormCycle += CycleAuxAction;
             _pointer = gameObject.AddComponent<HandPointer>();
 
             NextSegment();
@@ -119,18 +127,20 @@ namespace FormCoach.App
             _voice?.OnPoseChanged();
             if (mode == AppMode.AutoDemo)
             {
+                _activeClip = null;
+                _clipSource = null;
                 _segment = -1;
                 NextSegment();
             }
             else if (mode == AppMode.RecordedClip)
             {
-                // Recorded Clip assets are added in Task 3; keep Auto Demo active as safe fallback.
-                _segment = -1;
-                NextSegment();
-                Debug.Log($"[FormCoach] mode=RecordedClip pose={_selectedPose} fallback=AutoDemo");
+                _clipIndex = 0;
+                LoadClipForSelectedPose();
             }
             else
             {
+                _activeClip = null;
+                _clipSource = null;
                 _sim.Pose = _selectedPose;
                 Debug.Log($"[FormCoach] mode=Simulator pose={_selectedPose} form={SimFormName()}");
             }
@@ -144,13 +154,62 @@ namespace FormCoach.App
             _engine = new Engine();
             _voice?.OnPoseChanged();
             if (_mode == AppMode.AutoDemo) _mode = AppMode.Simulator;
-            _sim.Pose = _selectedPose;
-            Debug.Log($"[FormCoach] select pose={_selectedPose} mode={_mode}");
+
+            if (_mode == AppMode.RecordedClip)
+            {
+                _clipIndex = 0;
+                LoadClipForSelectedPose();
+            }
+            else
+            {
+                _sim.Pose = _selectedPose;
+                Debug.Log($"[FormCoach] select pose={_selectedPose} mode={_mode}");
+            }
             RefreshMenu();
         }
 
-        void CycleSimForm()
+        void LoadClipForSelectedPose()
         {
+            _activeClip = _clips != null ? _clips.Get(_selectedPose, _clipIndex) : null;
+            if (_activeClip == null)
+            {
+                _clipSource = null;
+                _clipFrame = null;
+                _segment = -1;
+                NextSegment();
+                Debug.Log($"[FormCoach] mode=RecordedClip pose={_selectedPose} fallback=AutoDemo");
+                return;
+            }
+            _clipSource = new RecordedClipPoseInputSource(_activeClip);
+            _clipFrame = null;
+            _clipTimer = 0f;
+            StepClipFrame();
+            Debug.Log($"[FormCoach] mode=RecordedClip pose={_activeClip.Pose} label={_activeClip.Label} frames={_activeClip.Frames.Length} fps={_activeClip.Fps}");
+        }
+
+        void StepClipFrame()
+        {
+            if (_clipSource == null) return;
+            if (_clipSource.TryReadFrame(out var next) && next != null)
+                _clipFrame = next;
+        }
+
+        void CycleAuxAction()
+        {
+            if (_mode == AppMode.RecordedClip)
+            {
+                int count = _clips != null ? _clips.CountForPose(_selectedPose) : 0;
+                if (count > 1)
+                {
+                    _clipIndex = (_clipIndex + 1) % count;
+                    _engine = new Engine();
+                    _voice?.OnPoseChanged();
+                    LoadClipForSelectedPose();
+                    RefreshMenu();
+                }
+                return;
+            }
+
             _simFormMode = (_simFormMode + 1) % 3;
             if (_mode == AppMode.AutoDemo)
             {
@@ -169,15 +228,39 @@ namespace FormCoach.App
         void RefreshMenu()
         {
             if (_menu == null) return;
-            string shownPose = (_mode == AppMode.AutoDemo || _mode == AppMode.RecordedClip) && _segment >= 0
+            bool clipFallback = _mode == AppMode.RecordedClip && _activeClip == null;
+            string shownPose = (_mode == AppMode.AutoDemo || clipFallback) && _segment >= 0
                 ? _program[_segment].Pose
                 : _selectedPose;
-            string status = _mode == AppMode.AutoDemo
-                ? "Auto Demo (default)"
-                : _mode == AppMode.RecordedClip
-                    ? "Clip pending -> Demo fallback"
-                    : $"Simulator: {_selectedPose}";
-            _menu.SetState(_mode, shownPose, $"Sim Form: {SimFormName()}", status);
+
+            string auxLabel;
+            string status;
+            if (_mode == AppMode.RecordedClip)
+            {
+                if (_activeClip != null)
+                {
+                    int n = _clips.CountForPose(_selectedPose);
+                    auxLabel = $"Clip: {_activeClip.Label.Replace('_', ' ')} ({_clipIndex + 1}/{n})";
+                    status = $"Recorded Clip: {_activeClip.Pose}";
+                }
+                else
+                {
+                    auxLabel = "No clip -> Demo fallback";
+                    status = $"No clip for {_selectedPose}";
+                }
+            }
+            else if (_mode == AppMode.AutoDemo)
+            {
+                auxLabel = $"Sim Form: {SimFormName()}";
+                status = "Auto Demo (default)";
+            }
+            else
+            {
+                auxLabel = $"Sim Form: {SimFormName()}";
+                status = $"Simulator: {_selectedPose}";
+            }
+
+            _menu.SetState(_mode, shownPose, auxLabel, status);
         }
 
         void NextSegment()
@@ -221,12 +304,29 @@ namespace FormCoach.App
             string activePose;
             string segLabel;
             string badge;
+            PoseFrame frame;
 
-            if (_mode == AppMode.Simulator)
+            if (_mode == AppMode.RecordedClip && _activeClip != null && _clipSource != null)
+            {
+                activePose = _activeClip.Pose;
+                segLabel = _activeClip.Label.Replace('_', ' ');
+                badge = "RECORDED CLIP";
+                float step = 1f / Mathf.Max(1f, _activeClip.Fps);
+                _clipTimer += Time.deltaTime;
+                while (_clipTimer >= step)
+                {
+                    _clipTimer -= step;
+                    StepClipFrame();
+                }
+                if (_clipFrame == null) return;
+                frame = _clipFrame;
+            }
+            else if (_mode == AppMode.Simulator)
             {
                 activePose = _selectedPose;
                 segLabel = DriveManualSimulator(activePose, Time.time - _simStart);
                 badge = "SIMULATED INPUT";
+                frame = SimulatorPoseInputSource.BuildFrame(_sim, Time.time);
             }
             else
             {
@@ -236,13 +336,13 @@ namespace FormCoach.App
                 activePose = seg.Pose;
                 segLabel = seg.Label;
                 seg.Drive(_sim, t);
-                badge = _mode == AppMode.RecordedClip ? "CLIP PENDING - DEMO" : "SIMULATED INPUT";
+                badge = _mode == AppMode.RecordedClip ? "NO CLIP - DEMO FALLBACK" : "SIMULATED INPUT";
+                frame = SimulatorPoseInputSource.BuildFrame(_sim, Time.time);
             }
 
             var rule = _rules.Get(activePose);
             if (rule == null) return;
 
-            var frame = SimulatorPoseInputSource.BuildFrame(_sim, Time.time);
             var eval = _engine.Evaluate(frame, rule);
             _figure.Show(frame, eval.JointStatuses);
             _sideFigure.Show(frame, eval.JointStatuses);
