@@ -24,6 +24,8 @@ namespace FormCoach.PoseEngine
         private float _minKneeInRep = 180f;
         private int _worstInRepScore = 101;
         private WorstMomentSnapshot? _worstSnapshot;
+        private readonly Dictionary<string, JointStatus> _previousCheckStatus = new();
+        private float _lastVisibilityEventTime = -10f;
 
         public CalibratedBones Bones { get; private set; } = new();
 
@@ -41,6 +43,8 @@ namespace FormCoach.PoseEngine
         {
             _smoothed = null;
             _debounce.Clear();
+            _previousCheckStatus.Clear();
+            _lastVisibilityEventTime = -10f;
             _squatPhase = SquatPhase.Standing;
             _repCount = 0;
             _minKneeInRep = 180f;
@@ -232,6 +236,56 @@ namespace FormCoach.PoseEngine
                     .ThenBy(e => e.Priority)
                     .FirstOrDefault();
 
+            var events = new List<PoseEvent>();
+            if (repCompleted)
+            {
+                events.Add(new PoseEvent
+                {
+                    Kind = PoseEventKind.RepCompleted,
+                    Message = $"Rep {_repCount} complete",
+                    TimestampSeconds = t
+                });
+            }
+
+            foreach (var e in evals)
+            {
+                if (_previousCheckStatus.TryGetValue(e.CheckId, out var prev))
+                {
+                    if ((prev == JointStatus.Red || prev == JointStatus.Yellow) && e.Status == JointStatus.Green)
+                    {
+                        events.Add(new PoseEvent
+                        {
+                            Kind = PoseEventKind.CheckFixed,
+                            Message = $"{e.Label} fixed",
+                            CheckId = e.CheckId,
+                            Joint = e.AnchorJoint,
+                            TimestampSeconds = t
+                        });
+                    }
+                }
+                _previousCheckStatus[e.CheckId] = e.Status;
+            }
+
+            if (lowConfCount > 0 && t - _lastVisibilityEventTime >= 4.0f)
+            {
+                _lastVisibilityEventTime = t;
+                var firstHidden = evals.FirstOrDefault(e => e.Status == JointStatus.LowConfidence);
+                string visMsg = rule.CameraView == "side"
+                    ? "Turn sideways so I can see your knees and hips."
+                    : "Step back so your full body is visible.";
+                events.Add(new PoseEvent
+                {
+                    Kind = PoseEventKind.NeedVisibility,
+                    Message = visMsg,
+                    CheckId = firstHidden?.CheckId,
+                    Joint = firstHidden?.AnchorJoint,
+                    TimestampSeconds = t
+                });
+            }
+
+            float ghostDepth = rule.Pose == "squat" && _squatPhase == SquatPhase.Standing ? 0.0f : 0.94f;
+            var ghostPose = PoseMath.BuildPersonalGhost(frame, rule.Pose, side, Bones, ghostDepth);
+
             bool inEvalWindow = rule.Pose != "squat" || _squatPhase is SquatPhase.Bottom or SquatPhase.GoingDown;
             if (inEvalWindow && activeTip is not null && score <= _worstInRepScore)
             {
@@ -244,7 +298,8 @@ namespace FormCoach.PoseEngine
                     Side = side,
                     Evaluations = evals.ToArray(),
                     ActiveTip = activeTip,
-                    RepNumber = rule.Pose == "squat" ? _repCount + 1 : null
+                    RepNumber = rule.Pose == "squat" ? _repCount + 1 : null,
+                    GhostPose = ghostPose
                 };
             }
 
@@ -266,7 +321,9 @@ namespace FormCoach.PoseEngine
                 Evaluations = evals,
                 ActiveTip = activeTip,
                 WorstMoment = _worstSnapshot,
-                LowConfidenceCount = lowConfCount
+                LowConfidenceCount = lowConfCount,
+                GhostPose = ghostPose,
+                Events = events
             };
         }
 
