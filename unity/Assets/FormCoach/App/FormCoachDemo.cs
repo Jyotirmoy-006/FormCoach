@@ -26,6 +26,8 @@ namespace FormCoach.App
         ClipLibrary _clips;
         PoseFigure _figure;
         PoseFigure _sideFigure;
+        PoseFigure _ghostFigure;
+        PoseFigure _sideGhostFigure;
         ArcOverlay _arc, _sideArc;
         InfoPanel _panel;
         VoiceCoach _voice;
@@ -49,6 +51,7 @@ namespace FormCoach.App
         RecordedClipPoseInputSource _clipSource;
         PoseFrame _clipFrame;
         float _clipTimer;
+        bool _showGhost = true;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() => new GameObject("FormCoachDemo").AddComponent<FormCoachDemo>();
@@ -66,6 +69,11 @@ namespace FormCoach.App
             _figure.transform.SetParent(stage, false);
             _figure.mirror = true;
 
+            _ghostFigure = new GameObject("MirrorGhost").AddComponent<PoseFigure>();
+            _ghostFigure.transform.SetParent(stage, false);
+            _ghostFigure.mirror = true;
+            _ghostFigure.isGhost = true;
+
             // Side view: the same body turned 90 degrees, smaller, to the right of the mirror figure.
             // Squat depth and torso lean are only visible from the side.
             var side = new GameObject("SideView").transform;
@@ -76,6 +84,11 @@ namespace FormCoach.App
             _sideFigure = new GameObject("SideFigure").AddComponent<PoseFigure>();
             _sideFigure.transform.SetParent(side, false);
             _sideFigure.mirror = true;
+
+            _sideGhostFigure = new GameObject("SideGhost").AddComponent<PoseFigure>();
+            _sideGhostFigure.transform.SetParent(side, false);
+            _sideGhostFigure.mirror = true;
+            _sideGhostFigure.isGhost = true;
             var label = new GameObject("SideLabel").AddComponent<TextMesh>();
             label.transform.SetParent(stage, false);
             label.transform.localPosition = new Vector3(1.05f, 0.25f, 0f);
@@ -94,6 +107,7 @@ namespace FormCoach.App
             _menu.OnModeSelected += SetMode;
             _menu.OnPoseSelected += SelectPose;
             _menu.OnSimFormCycle += CycleAuxAction;
+            _menu.OnGhostToggle += ToggleGhost;
             _pointer = gameObject.AddComponent<HandPointer>();
 
             NextSegment();
@@ -223,6 +237,13 @@ namespace FormCoach.App
             RefreshMenu();
         }
 
+        void ToggleGhost()
+        {
+            _showGhost = !_showGhost;
+            Debug.Log($"[FormCoach] ghost={(_showGhost ? "on" : "off")}");
+            RefreshMenu();
+        }
+
         string SimFormName() => _simFormMode == 1 ? "Good" : _simFormMode == 2 ? "Mistake" : "Auto";
 
         void RefreshMenu()
@@ -260,7 +281,7 @@ namespace FormCoach.App
                 status = $"Simulator: {_selectedPose}";
             }
 
-            _menu.SetState(_mode, shownPose, auxLabel, status);
+            _menu.SetState(_mode, shownPose, auxLabel, _showGhost, status);
         }
 
         void NextSegment()
@@ -346,6 +367,15 @@ namespace FormCoach.App
             var eval = _engine.Evaluate(frame, rule);
             _figure.Show(frame, eval.JointStatuses);
             _sideFigure.Show(frame, eval.JointStatuses);
+
+            bool ghostVisible = _showGhost && eval.GhostPose != null && eval.GhostPose.Length == PoseFrame.CoreJointCount;
+            _ghostFigure.gameObject.SetActive(ghostVisible);
+            _sideGhostFigure.gameObject.SetActive(ghostVisible);
+            if (ghostVisible)
+            {
+                _ghostFigure.ShowPositions(eval.GhostPose, _figure.LastLiftY);
+                _sideGhostFigure.ShowPositions(eval.GhostPose, _sideFigure.LastLiftY);
+            }
 
             var tip = eval.ActiveTip;
             RuleCheck tipCheck = null;

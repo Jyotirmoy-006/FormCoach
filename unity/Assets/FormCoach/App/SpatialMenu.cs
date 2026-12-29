@@ -111,10 +111,11 @@ namespace FormCoach.App
         public event Action<AppMode> OnModeSelected;
         public event Action<string> OnPoseSelected;
         public event Action OnSimFormCycle;
+        public event Action OnGhostToggle;
 
         MenuButton _btnDemo, _btnSim, _btnClip;
         MenuButton _btnSquat, _btnWarrior, _btnTree;
-        MenuButton _btnSimForm;
+        MenuButton _btnSimForm, _btnGhost;
         TextMesh _status;
 
         public static SpatialMenu Create(Transform parent, Vector3 localPos, Quaternion localRot)
@@ -143,8 +144,8 @@ namespace FormCoach.App
             Destroy(bg.GetComponent<Collider>());
             bg.name = "MenuBackground";
             bg.transform.SetParent(transform, false);
-            bg.transform.localPosition = new Vector3(0f, 0f, 0.01f);
-            bg.transform.localScale = new Vector3(0.68f, 0.64f, 1f);
+            bg.transform.localPosition = new Vector3(0f, -0.04f, 0.01f);
+            bg.transform.localScale = new Vector3(0.68f, 0.74f, 1f);
             bg.GetComponent<Renderer>().sharedMaterial = panelMat;
 
             MakeLabel("Header", "CONTROLS  (Pinch to select)", new Vector3(0f, 0.27f, 0f), 0.0055f, new Color(0.85f, 0.90f, 0.96f), FontStyle.Bold, font);
@@ -160,8 +161,9 @@ namespace FormCoach.App
             _btnWarrior = MenuButton.Create(transform, "Pose_Warrior2", "Warrior II", new Vector3(0f, -0.04f, 0f), new Vector2(bw, bh), 0.0045f, btnMat, font, () => OnPoseSelected?.Invoke("warrior2"));
             _btnTree = MenuButton.Create(transform, "Pose_Tree", "Tree", new Vector3(0.21f, -0.04f, 0f), new Vector2(bw, bh), 0.0048f, btnMat, font, () => OnPoseSelected?.Invoke("tree"));
 
-            _btnSimForm = MenuButton.Create(transform, "SimForm", "Sim Form: Auto", new Vector3(0f, -0.17f, 0f), new Vector2(0.61f, 0.08f), 0.0046f, btnMat, font, () => OnSimFormCycle?.Invoke());
-            _status = MakeLabel("Status", "Auto Demo (default)", new Vector3(0f, -0.26f, 0f), 0.0042f, new Color(0.70f, 0.80f, 0.88f), FontStyle.Normal, font);
+            _btnSimForm = MenuButton.Create(transform, "SimForm", "Sim Form: Auto", new Vector3(0f, -0.165f, 0f), new Vector2(0.61f, 0.078f), 0.0046f, btnMat, font, () => OnSimFormCycle?.Invoke());
+            _btnGhost = MenuButton.Create(transform, "Ghost", "Personal Ghost: On", new Vector3(0f, -0.26f, 0f), new Vector2(0.61f, 0.078f), 0.0046f, btnMat, font, () => OnGhostToggle?.Invoke());
+            _status = MakeLabel("Status", "Auto Demo (default)", new Vector3(0f, -0.35f, 0f), 0.0042f, new Color(0.70f, 0.80f, 0.88f), FontStyle.Normal, font);
         }
 
         TextMesh MakeLabel(string name, string text, Vector3 pos, float size, Color color, FontStyle style, Font font, TextAnchor anchor = TextAnchor.MiddleCenter)
@@ -182,7 +184,7 @@ namespace FormCoach.App
             return tm;
         }
 
-        public void SetState(AppMode mode, string pose, string simFormLabel, string statusText)
+        public void SetState(AppMode mode, string pose, string simFormLabel, bool ghostOn, string statusText)
         {
             _btnDemo.SetSelected(mode == AppMode.AutoDemo);
             _btnSim.SetSelected(mode == AppMode.Simulator);
@@ -193,6 +195,8 @@ namespace FormCoach.App
             _btnTree.SetSelected(pose == "tree");
 
             _btnSimForm.SetText(simFormLabel);
+            _btnGhost.SetSelected(ghostOn);
+            _btnGhost.SetText(ghostOn ? "Personal Ghost: On" : "Personal Ghost: Off");
             _status.text = statusText;
         }
     }
