@@ -7,9 +7,10 @@ namespace FormCoach.App
 {
     /// <summary>
     /// Auto-playing demo: the Simulator input runs a scripted programme (good form, then common
-    /// mistakes) through the real pose engine, and the result is shown on a Spatial Mirror figure.
+    /// mistakes) through the real pose engine, and the result is shown on a Spatial Mirror figure
+    /// with a Personal Ghost overlay, angle arcs, 3D arrows, and Worst-Moment 3D replay.
     /// Needs no input at all, so it doubles as the judge-safe default/fallback mode, while the
-    /// hand-pointer SpatialMenu lets users pick Pose and Mode (Demo / Simulator / Recorded Clip).
+    /// hand-pointer SpatialMenu lets users pick Pose, Mode, Ghost, and Worst Replay directly.
     /// Logs one summary line per second to logcat with tag "[FormCoach]".
     /// </summary>
     public sealed class FormCoachDemo : MonoBehaviour
@@ -26,7 +27,10 @@ namespace FormCoach.App
         ClipLibrary _clips;
         PoseFigure _figure;
         PoseFigure _sideFigure;
+        PoseFigure _ghostFigure;
+        PoseFigure _sideGhostFigure;
         ArcOverlay _arc, _sideArc;
+        ArrowOverlay _arrow, _sideArrow;
         InfoPanel _panel;
         VoiceCoach _voice;
         SpatialMenu _menu;
@@ -49,6 +53,11 @@ namespace FormCoach.App
         RecordedClipPoseInputSource _clipSource;
         PoseFrame _clipFrame;
         float _clipTimer;
+        bool _showGhost = true;
+
+        bool _replayMode;
+        WorstMomentSnapshot _sessionWorst;
+        string _sessionWorstPose;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() => new GameObject("FormCoachDemo").AddComponent<FormCoachDemo>();
@@ -66,6 +75,11 @@ namespace FormCoach.App
             _figure.transform.SetParent(stage, false);
             _figure.mirror = true;
 
+            _ghostFigure = new GameObject("MirrorGhost").AddComponent<PoseFigure>();
+            _ghostFigure.transform.SetParent(stage, false);
+            _ghostFigure.mirror = true;
+            _ghostFigure.isGhost = true;
+
             // Side view: the same body turned 90 degrees, smaller, to the right of the mirror figure.
             // Squat depth and torso lean are only visible from the side.
             var side = new GameObject("SideView").transform;
@@ -76,6 +90,12 @@ namespace FormCoach.App
             _sideFigure = new GameObject("SideFigure").AddComponent<PoseFigure>();
             _sideFigure.transform.SetParent(side, false);
             _sideFigure.mirror = true;
+
+            _sideGhostFigure = new GameObject("SideGhost").AddComponent<PoseFigure>();
+            _sideGhostFigure.transform.SetParent(side, false);
+            _sideGhostFigure.mirror = true;
+            _sideGhostFigure.isGhost = true;
+
             var label = new GameObject("SideLabel").AddComponent<TextMesh>();
             label.transform.SetParent(stage, false);
             label.transform.localPosition = new Vector3(1.05f, 0.25f, 0f);
@@ -87,13 +107,17 @@ namespace FormCoach.App
 
             _arc = ArcOverlay.Attach(_figure);
             _sideArc = ArcOverlay.Attach(_sideFigure);
+            _arrow = ArrowOverlay.Attach(_figure);
+            _sideArrow = ArrowOverlay.Attach(_sideFigure);
 
             _panel = InfoPanel.Create(stage, new Vector3(0f, 2.15f, 0f));
             _voice = gameObject.AddComponent<VoiceCoach>();
-            _menu = SpatialMenu.Create(stage, new Vector3(-1.02f, 1.32f, -0.20f), Quaternion.Euler(0f, -22f, 0f));
+            _menu = SpatialMenu.Create(stage, new Vector3(-1.02f, 1.36f, -0.20f), Quaternion.Euler(0f, -22f, 0f));
             _menu.OnModeSelected += SetMode;
             _menu.OnPoseSelected += SelectPose;
             _menu.OnSimFormCycle += CycleAuxAction;
+            _menu.OnGhostToggle += ToggleGhost;
+            _menu.OnReplayToggle += ToggleReplay;
             _pointer = gameObject.AddComponent<HandPointer>();
 
             NextSegment();
@@ -106,7 +130,7 @@ namespace FormCoach.App
             _program.Add(new Segment { Pose = "squat", Label = "Good squats", Seconds = 10f,
                 Drive = (s, t) => { s.SquatDepth = 0.95f * Wave(t, 2.6f); s.SquatTorsoLeanDeg = 8f; s.SquatKneeCaveDeg = 0f; } });
             _program.Add(new Segment { Pose = "squat", Label = "Mistake: too shallow", Seconds = 9f,
-                Drive = (s, t) => { s.SquatDepth = 0.55f * Wave(t, 2.6f); s.SquatTorsoLeanDeg = 8f; s.SquatKneeCaveDeg = 0f; } });
+                Drive = (s, t) => { s.SquatDepth = 0.62f * Wave(t, 2.6f); s.SquatTorsoLeanDeg = 8f; s.SquatKneeCaveDeg = 0f; } });
             _program.Add(new Segment { Pose = "squat", Label = "Mistake: chest falling forward", Seconds = 9f,
                 Drive = (s, t) => { s.SquatDepth = 0.95f * Wave(t, 2.6f); s.SquatTorsoLeanDeg = 40f; s.SquatKneeCaveDeg = 0f; } });
             _program.Add(new Segment { Pose = "warrior2", Label = "Good Warrior II", Seconds = 6f,
@@ -119,8 +143,21 @@ namespace FormCoach.App
                 Drive = (s, t) => { s.TreeTurnoutDeg = 25f; s.ActiveSide = PoseSide.Left; } });
         }
 
+        void ClearReplay(bool resetWorst)
+        {
+            _replayMode = false;
+            if (_figure != null) _figure.transform.localRotation = Quaternion.identity;
+            if (_ghostFigure != null) _ghostFigure.transform.localRotation = Quaternion.identity;
+            if (resetWorst)
+            {
+                _sessionWorst = null;
+                _sessionWorstPose = null;
+            }
+        }
+
         void SetMode(AppMode mode)
         {
+            ClearReplay(true);
             _mode = mode;
             _simStart = Time.time;
             _engine = new Engine();
@@ -149,6 +186,7 @@ namespace FormCoach.App
 
         void SelectPose(string pose)
         {
+            ClearReplay(true);
             _selectedPose = pose;
             _simStart = Time.time;
             _engine = new Engine();
@@ -196,6 +234,7 @@ namespace FormCoach.App
 
         void CycleAuxAction()
         {
+            ClearReplay(false);
             if (_mode == AppMode.RecordedClip)
             {
                 int count = _clips != null ? _clips.CountForPose(_selectedPose) : 0;
@@ -223,19 +262,53 @@ namespace FormCoach.App
             RefreshMenu();
         }
 
+        void ToggleGhost()
+        {
+            _showGhost = !_showGhost;
+            Debug.Log($"[FormCoach] ghost={(_showGhost ? "on" : "off")}");
+            RefreshMenu();
+        }
+
+        void ToggleReplay()
+        {
+            if (_replayMode)
+            {
+                ClearReplay(false);
+                Debug.Log("[FormCoach] replay=off");
+                RefreshMenu();
+                return;
+            }
+            if (_sessionWorst == null)
+            {
+                Debug.Log("[FormCoach] replay=unavailable");
+                RefreshMenu();
+                return;
+            }
+            _replayMode = true;
+            Debug.Log($"[FormCoach] replay=on pose={_sessionWorstPose} score={_sessionWorst.Score} tip={_sessionWorst.ActiveTip?.CheckId}");
+            RefreshMenu();
+        }
+
         string SimFormName() => _simFormMode == 1 ? "Good" : _simFormMode == 2 ? "Mistake" : "Auto";
 
         void RefreshMenu()
         {
             if (_menu == null) return;
             bool clipFallback = _mode == AppMode.RecordedClip && _activeClip == null;
-            string shownPose = (_mode == AppMode.AutoDemo || clipFallback) && _segment >= 0
-                ? _program[_segment].Pose
-                : _selectedPose;
+            string shownPose = _replayMode && !string.IsNullOrEmpty(_sessionWorstPose)
+                ? _sessionWorstPose
+                : ((_mode == AppMode.AutoDemo || clipFallback) && _segment >= 0
+                    ? _program[_segment].Pose
+                    : _selectedPose);
 
             string auxLabel;
             string status;
-            if (_mode == AppMode.RecordedClip)
+            if (_replayMode && _sessionWorst != null)
+            {
+                auxLabel = $"Sim Form: {SimFormName()}";
+                status = $"3D Replay: score {_sessionWorst.Score}";
+            }
+            else if (_mode == AppMode.RecordedClip)
             {
                 if (_activeClip != null)
                 {
@@ -260,7 +333,7 @@ namespace FormCoach.App
                 status = $"Simulator: {_selectedPose}";
             }
 
-            _menu.SetState(_mode, shownPose, auxLabel, status);
+            _menu.SetState(_mode, shownPose, auxLabel, _showGhost, _replayMode, _sessionWorst != null, status);
         }
 
         void NextSegment()
@@ -292,7 +365,7 @@ namespace FormCoach.App
                 _sim.TreeTurnoutDeg = mistake ? 25f : 75f;
                 return mistake ? "Mistake: knee not open" : "Good Tree Pose";
             }
-            _sim.SquatDepth = (mistake ? 0.55f : 0.95f) * Wave(t, 2.6f);
+            _sim.SquatDepth = (mistake ? 0.62f : 0.95f) * Wave(t, 2.6f);
             _sim.SquatTorsoLeanDeg = 8f;
             return mistake ? "Mistake: too shallow" : "Good squats";
         }
@@ -300,6 +373,12 @@ namespace FormCoach.App
         void Update()
         {
             if (_rules == null) return;
+
+            if (_replayMode && _sessionWorst != null)
+            {
+                RenderReplay(_sessionWorst, _sessionWorstPose);
+                return;
+            }
 
             string activePose;
             string segLabel;
@@ -344,18 +423,22 @@ namespace FormCoach.App
             if (rule == null) return;
 
             var eval = _engine.Evaluate(frame, rule);
+            if (eval.WorstMoment != null && (_sessionWorst == null || eval.WorstMoment.Score < _sessionWorst.Score))
+            {
+                bool firstWorst = _sessionWorst == null;
+                _sessionWorst = eval.WorstMoment;
+                _sessionWorstPose = activePose;
+                if (firstWorst) RefreshMenu();
+            }
+
             _figure.Show(frame, eval.JointStatuses);
             _sideFigure.Show(frame, eval.JointStatuses);
 
-            var tip = eval.ActiveTip;
-            RuleCheck tipCheck = null;
-            if (tip != null)
-                foreach (var c in rule.Checks)
-                    if (c.Id == tip.CheckId) { tipCheck = c; break; }
-            if (tipCheck != null) { _arc.Show(tip, tipCheck); _sideArc.Show(tip, tipCheck); }
-            else { _arc.Hide(); _sideArc.Hide(); }
+            ShowGhost(eval.GhostPose);
+            ShowTipVisuals(rule, eval.ActiveTip);
             _voice?.Process(eval);
 
+            var tip = eval.ActiveTip;
             string tipText = tip != null ? tip.Tip : "Good form - keep it up!";
             Color tipColor = tip == null ? PoseFigure.Green : PoseFigure.ColorFor(tip.Status);
             string stats = rule.Type == "dynamic"
@@ -367,6 +450,75 @@ namespace FormCoach.App
             {
                 _nextLog = Time.time + 1f;
                 Debug.Log($"[FormCoach] mode={_mode} pose={activePose} score={eval.Score} reps={eval.RepCount} phase={eval.SquatPhase} side={eval.DetectedSide} tip={(tip != null ? tip.CheckId + ":" + tip.Status : "none")}");
+            }
+        }
+
+        void RenderReplay(WorstMomentSnapshot snap, string pose)
+        {
+            var rule = _rules.Get(pose);
+            if (rule == null || snap.Frame == null) return;
+
+            // Turntable rotation lets judges inspect the frozen 3D mistake from every angle.
+            float angle = Time.deltaTime * 22f;
+            _figure.transform.Rotate(Vector3.up, angle, Space.Self);
+            _ghostFigure.transform.rotation = _figure.transform.rotation;
+
+            var statuses = new JointStatus[PoseFrame.CoreJointCount];
+            for (int i = 0; i < statuses.Length; i++) statuses[i] = JointStatus.Green;
+            if (snap.Evaluations != null)
+            {
+                foreach (var e in snap.Evaluations)
+                {
+                    int idx = (int)e.AnchorJoint;
+                    if (e.Status == JointStatus.LowConfidence) statuses[idx] = JointStatus.LowConfidence;
+                    else if (e.Status == JointStatus.Red || (e.Status == JointStatus.Yellow && statuses[idx] != JointStatus.Red))
+                        statuses[idx] = e.Status;
+                }
+            }
+
+            _figure.Show(snap.Frame, statuses);
+            _sideFigure.Show(snap.Frame, statuses);
+            ShowGhost(snap.GhostPose);
+            ShowTipVisuals(rule, snap.ActiveTip);
+
+            var tip = snap.ActiveTip;
+            string tipText = tip != null ? tip.Tip : "Worst captured moment";
+            Color tipColor = tip == null ? PoseFigure.Yellow : PoseFigure.ColorFor(tip.Status);
+            string repPart = snap.RepNumber.HasValue ? $"   Rep {snap.RepNumber.Value}" : string.Empty;
+            _panel.Set($"{rule.Title}  -  WORST MOMENT REPLAY", "3D REPLAY", tipText, tipColor, $"Worst Score {snap.Score}{repPart}   Side {snap.Side}");
+        }
+
+        void ShowGhost(System.Numerics.Vector3[] ghostPose)
+        {
+            bool visible = _showGhost && ghostPose != null && ghostPose.Length == PoseFrame.CoreJointCount;
+            _ghostFigure.gameObject.SetActive(visible);
+            _sideGhostFigure.gameObject.SetActive(visible);
+            if (visible)
+            {
+                _ghostFigure.ShowPositions(ghostPose, _figure.LastLiftY);
+                _sideGhostFigure.ShowPositions(ghostPose, _sideFigure.LastLiftY);
+            }
+        }
+
+        void ShowTipVisuals(PoseRuleSet rule, JointEvaluation tip)
+        {
+            RuleCheck tipCheck = null;
+            if (tip != null)
+                foreach (var c in rule.Checks)
+                    if (c.Id == tip.CheckId) { tipCheck = c; break; }
+            if (tipCheck != null)
+            {
+                _arc.Show(tip, tipCheck);
+                _sideArc.Show(tip, tipCheck);
+                _arrow.Show(tip);
+                _sideArrow.Show(tip);
+            }
+            else
+            {
+                _arc.Hide();
+                _sideArc.Hide();
+                _arrow.Hide();
+                _sideArrow.Hide();
             }
         }
     }
