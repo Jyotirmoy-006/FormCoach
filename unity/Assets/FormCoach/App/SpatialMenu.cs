@@ -7,7 +7,8 @@ namespace FormCoach.App
     {
         AutoDemo,
         Simulator,
-        RecordedClip
+        RecordedClip,
+        LiveBridge
     }
 
     public sealed class MenuButton : MonoBehaviour
@@ -114,7 +115,7 @@ namespace FormCoach.App
         public event Action OnGhostToggle;
         public event Action OnReplayToggle;
 
-        MenuButton _btnDemo, _btnSim, _btnClip;
+        MenuButton _btnDemo, _btnSim, _btnClip, _btnLive;
         MenuButton _btnSquat, _btnWarrior, _btnTree;
         MenuButton _btnSimForm, _btnGhost, _btnReplay;
         TextMesh _status;
@@ -152,12 +153,14 @@ namespace FormCoach.App
             MakeLabel("Header", "CONTROLS  (Pinch to select)", new Vector3(0f, 0.27f, 0f), 0.0055f, new Color(0.85f, 0.90f, 0.96f), FontStyle.Bold, font);
             MakeLabel("ModeHeader", "INPUT MODE", new Vector3(-0.30f, 0.19f, 0f), 0.0042f, new Color(0.65f, 0.74f, 0.85f), FontStyle.Bold, font, TextAnchor.MiddleLeft);
 
-            float bw = 0.19f, bh = 0.085f;
-            _btnDemo = MenuButton.Create(transform, "Mode_Demo", "Demo", new Vector3(-0.21f, 0.12f, 0f), new Vector2(bw, bh), 0.0048f, btnMat, font, () => OnModeSelected?.Invoke(AppMode.AutoDemo));
-            _btnSim = MenuButton.Create(transform, "Mode_Sim", "Simulator", new Vector3(0f, 0.12f, 0f), new Vector2(bw, bh), 0.0048f, btnMat, font, () => OnModeSelected?.Invoke(AppMode.Simulator));
-            _btnClip = MenuButton.Create(transform, "Mode_Clip", "Clip", new Vector3(0.21f, 0.12f, 0f), new Vector2(bw, bh), 0.0048f, btnMat, font, () => OnModeSelected?.Invoke(AppMode.RecordedClip));
+            float bw4 = 0.140f, bh = 0.085f;
+            _btnDemo = MenuButton.Create(transform, "Mode_Demo", "Demo", new Vector3(-0.2325f, 0.12f, 0f), new Vector2(bw4, bh), 0.0046f, btnMat, font, () => OnModeSelected?.Invoke(AppMode.AutoDemo));
+            _btnSim = MenuButton.Create(transform, "Mode_Sim", "Sim", new Vector3(-0.0775f, 0.12f, 0f), new Vector2(bw4, bh), 0.0046f, btnMat, font, () => OnModeSelected?.Invoke(AppMode.Simulator));
+            _btnClip = MenuButton.Create(transform, "Mode_Clip", "Clip", new Vector3(0.0775f, 0.12f, 0f), new Vector2(bw4, bh), 0.0046f, btnMat, font, () => OnModeSelected?.Invoke(AppMode.RecordedClip));
+            _btnLive = MenuButton.Create(transform, "Mode_Live", "Live", new Vector3(0.2325f, 0.12f, 0f), new Vector2(bw4, bh), 0.0046f, btnMat, font, () => OnModeSelected?.Invoke(AppMode.LiveBridge));
 
-            MakeLabel("PoseHeader", "EXERCISE", new Vector3(-0.30f, 0.03f, 0f), 0.0042f, new Color(0.65f, 0.74f, 0.85f), FontStyle.Bold, font, TextAnchor.MiddleLeft);
+            float bw = 0.19f;
+            MakeLabel("PoseHeader", "EXERCISE", new Vector3(-0.30f, 0.038f, -0.004f), 0.0042f, new Color(0.65f, 0.74f, 0.85f), FontStyle.Bold, font, TextAnchor.MiddleLeft);
             _btnSquat = MenuButton.Create(transform, "Pose_Squat", "Squat", new Vector3(-0.21f, -0.04f, 0f), new Vector2(bw, bh), 0.0048f, btnMat, font, () => OnPoseSelected?.Invoke("squat"));
             _btnWarrior = MenuButton.Create(transform, "Pose_Warrior2", "Warrior II", new Vector3(0f, -0.04f, 0f), new Vector2(bw, bh), 0.0045f, btnMat, font, () => OnPoseSelected?.Invoke("warrior2"));
             _btnTree = MenuButton.Create(transform, "Pose_Tree", "Tree", new Vector3(0.21f, -0.04f, 0f), new Vector2(bw, bh), 0.0048f, btnMat, font, () => OnPoseSelected?.Invoke("tree"));
@@ -191,6 +194,7 @@ namespace FormCoach.App
             _btnDemo.SetSelected(mode == AppMode.AutoDemo);
             _btnSim.SetSelected(mode == AppMode.Simulator);
             _btnClip.SetSelected(mode == AppMode.RecordedClip);
+            _btnLive.SetSelected(mode == AppMode.LiveBridge);
 
             _btnSquat.SetSelected(pose == "squat");
             _btnWarrior.SetSelected(pose == "warrior2");

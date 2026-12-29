@@ -59,6 +59,12 @@ namespace FormCoach.App
         WorstMomentSnapshot _sessionWorst;
         string _sessionWorstPose;
 
+        SensorBridgeClient _bridge;
+        bool _wasLiveReceiving;
+        bool _wasBridgeFallback;
+        float _lastLiveFrameTs = -1f;
+        BridgeSnapshot _bridgeState;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() => new GameObject("FormCoachDemo").AddComponent<FormCoachDemo>();
 
@@ -155,6 +161,24 @@ namespace FormCoach.App
             }
         }
 
+        void OnDestroy() => _bridge?.Stop();
+
+        void EnsureBridgeStarted()
+        {
+            if (_bridge == null)
+                _bridge = new SensorBridgeClient(SensorBridgeClient.ResolveHost(Application.persistentDataPath), SensorBridgeClient.DefaultPort, msg => Debug.Log(msg));
+            _bridge.Start();
+        }
+
+        void StopBridge()
+        {
+            _bridge?.Stop();
+            _wasLiveReceiving = false;
+            _wasBridgeFallback = false;
+            _lastLiveFrameTs = -1f;
+            _bridgeState = default;
+        }
+
         void SetMode(AppMode mode)
         {
             ClearReplay(true);
@@ -162,24 +186,38 @@ namespace FormCoach.App
             _simStart = Time.time;
             _engine = new Engine();
             _voice?.OnPoseChanged();
-            if (mode == AppMode.AutoDemo)
-            {
-                _activeClip = null;
-                _clipSource = null;
-                _segment = -1;
-                NextSegment();
-            }
-            else if (mode == AppMode.RecordedClip)
+            if (mode == AppMode.LiveBridge)
             {
                 _clipIndex = 0;
                 LoadClipForSelectedPose();
+                _wasLiveReceiving = false;
+                _wasBridgeFallback = false;
+                _lastLiveFrameTs = -1f;
+                EnsureBridgeStarted();
+                Debug.Log($"[FormCoach] mode=LiveBridge pose={_selectedPose} endpoint={_bridge.Endpoint}");
             }
             else
             {
-                _activeClip = null;
-                _clipSource = null;
-                _sim.Pose = _selectedPose;
-                Debug.Log($"[FormCoach] mode=Simulator pose={_selectedPose} form={SimFormName()}");
+                StopBridge();
+                if (mode == AppMode.AutoDemo)
+                {
+                    _activeClip = null;
+                    _clipSource = null;
+                    _segment = -1;
+                    NextSegment();
+                }
+                else if (mode == AppMode.RecordedClip)
+                {
+                    _clipIndex = 0;
+                    LoadClipForSelectedPose();
+                }
+                else
+                {
+                    _activeClip = null;
+                    _clipSource = null;
+                    _sim.Pose = _selectedPose;
+                    Debug.Log($"[FormCoach] mode=Simulator pose={_selectedPose} form={SimFormName()}");
+                }
             }
             RefreshMenu();
         }
@@ -193,10 +231,12 @@ namespace FormCoach.App
             _voice?.OnPoseChanged();
             if (_mode == AppMode.AutoDemo) _mode = AppMode.Simulator;
 
-            if (_mode == AppMode.RecordedClip)
+            if (_mode == AppMode.RecordedClip || _mode == AppMode.LiveBridge)
             {
                 _clipIndex = 0;
                 LoadClipForSelectedPose();
+                _lastLiveFrameTs = -1f;
+                Debug.Log($"[FormCoach] select pose={_selectedPose} mode={_mode}");
             }
             else
             {
@@ -235,14 +275,17 @@ namespace FormCoach.App
         void CycleAuxAction()
         {
             ClearReplay(false);
-            if (_mode == AppMode.RecordedClip)
+            if (_mode == AppMode.RecordedClip || _mode == AppMode.LiveBridge)
             {
                 int count = _clips != null ? _clips.CountForPose(_selectedPose) : 0;
                 if (count > 1)
                 {
                     _clipIndex = (_clipIndex + 1) % count;
-                    _engine = new Engine();
-                    _voice?.OnPoseChanged();
+                    if (_mode == AppMode.RecordedClip)
+                    {
+                        _engine = new Engine();
+                        _voice?.OnPoseChanged();
+                    }
                     LoadClipForSelectedPose();
                     RefreshMenu();
                 }
@@ -307,6 +350,15 @@ namespace FormCoach.App
             {
                 auxLabel = $"Sim Form: {SimFormName()}";
                 status = $"3D Replay: score {_sessionWorst.Score}";
+            }
+            else if (_mode == AppMode.LiveBridge)
+            {
+                auxLabel = _bridgeState.Receiving
+                    ? $"Bridge: {_bridge?.Endpoint}"
+                    : (_activeClip != null ? $"Fallback: {_activeClip.Label.Replace('_', ' ')}" : "Fallback: Auto Demo");
+                status = _bridgeState.Receiving
+                    ? (_bridgeState.BodyPresent ? $"Live Bridge: {_selectedPose}" : "Live Bridge: waiting for body")
+                    : $"Bridge offline -> Fallback";
             }
             else if (_mode == AppMode.RecordedClip)
             {
@@ -385,11 +437,82 @@ namespace FormCoach.App
             string badge;
             PoseFrame frame;
 
-            if (_mode == AppMode.RecordedClip && _activeClip != null && _clipSource != null)
+            bool useFallbackClip = false;
+            bool simFallback = false;
+            if (_mode == AppMode.LiveBridge)
+            {
+                _bridgeState = _bridge != null ? _bridge.Poll() : default;
+                if (_bridgeState.Receiving)
+                {
+                    if (!_wasLiveReceiving)
+                    {
+                        _wasLiveReceiving = true;
+                        _wasBridgeFallback = false;
+                        _engine = new Engine();
+                        _voice?.OnPoseChanged();
+                        _lastLiveFrameTs = -1f;
+                        RefreshMenu();
+                    }
+
+                    if (_bridgeState.BodyPresent && _bridgeState.Frame != null)
+                    {
+                        if (_lastLiveFrameTs >= 0f && _bridgeState.Frame.TimestampSeconds < _lastLiveFrameTs - 0.1f)
+                        {
+                            _engine = new Engine();
+                            _voice?.OnPoseChanged();
+                        }
+                        _lastLiveFrameTs = _bridgeState.Frame.TimestampSeconds;
+                    }
+                    else
+                    {
+                        var liveRule = _rules.Get(_selectedPose);
+                        var standing = SimulatorPoseInputSource.BuildStanding(new CalibratedBones(), Time.time);
+                        var waitStatuses = new JointStatus[PoseFrame.CoreJointCount];
+                        for (int i = 0; i < waitStatuses.Length; i++) waitStatuses[i] = JointStatus.LowConfidence;
+                        _figure.Show(standing, waitStatuses);
+                        _sideFigure.Show(standing, waitStatuses);
+                        ShowGhost(null);
+                        _arc.Hide();
+                        _sideArc.Hide();
+                        _arrow.Hide();
+                        _sideArrow.Hide();
+                        if (liveRule != null)
+                            _panel.Set($"{liveRule.Title}  -  No body detected", "LIVE BRIDGE (NO BODY)", "Step back so your full body is visible.", PoseFigure.Yellow, $"Waiting on {_bridge?.Endpoint}");
+                        if (Time.time >= _nextLog)
+                        {
+                            _nextLog = Time.time + 1f;
+                            Debug.Log($"[FormCoach] mode=LiveBridge pose={_selectedPose} status=no_body pkts={_bridgeState.PacketCount}");
+                        }
+                        return;
+                    }
+                }
+                else
+                {
+                    if (_wasLiveReceiving || !_wasBridgeFallback)
+                    {
+                        _wasLiveReceiving = false;
+                        _wasBridgeFallback = true;
+                        _engine = new Engine();
+                        _voice?.OnPoseChanged();
+                        RefreshMenu();
+                    }
+                    useFallbackClip = _activeClip != null && _clipSource != null;
+                    simFallback = !useFallbackClip;
+                }
+            }
+
+            if (_mode == AppMode.LiveBridge && _bridgeState.Receiving && _bridgeState.BodyPresent && _bridgeState.Frame != null)
+            {
+                activePose = _selectedPose;
+                segLabel = "Live webcam stream";
+                badge = "LIVE BRIDGE";
+                frame = _bridgeState.Frame;
+            }
+            else if ((_mode == AppMode.RecordedClip || useFallbackClip) && _activeClip != null && _clipSource != null)
             {
                 activePose = _activeClip.Pose;
                 segLabel = _activeClip.Label.Replace('_', ' ');
-                badge = "RECORDED CLIP";
+                badge = useFallbackClip ? "BRIDGE FALLBACK (CLIP)" : "RECORDED CLIP";
                 float step = 1f / Mathf.Max(1f, _activeClip.Fps);
                 _clipTimer += Time.deltaTime;
                 while (_clipTimer >= step)
@@ -415,7 +538,9 @@ namespace FormCoach.App
                 activePose = seg.Pose;
                 segLabel = seg.Label;
                 seg.Drive(_sim, t);
-                badge = _mode == AppMode.RecordedClip ? "NO CLIP - DEMO FALLBACK" : "SIMULATED INPUT";
+                badge = simFallback
+                    ? "BRIDGE FALLBACK (DEMO)"
+                    : (_mode == AppMode.RecordedClip ? "NO CLIP - DEMO FALLBACK" : "SIMULATED INPUT");
                 frame = SimulatorPoseInputSource.BuildFrame(_sim, Time.time);
             }
 
