@@ -12,8 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bridge_test import make_probe_frame, make_synthetic_frame
 from contract_schema import (
     MEDIAPIPE_JOINTS,
+    bridge_message_from_record,
     encode_ndjson,
     joint_angle_deg,
+    make_missing_bridge_message,
     make_recorded_clip,
     synthesize_teach_mode_rule,
     validate_clip,
@@ -79,6 +81,21 @@ class RecorderContractTests(unittest.TestCase):
         self.assertAlmostEqual(parsed["ts"], 12.345678, places=6)
         self.assertEqual(len(parsed["world"]), 33)
         self.assertEqual(len(parsed["vis"]), 33)
+
+    def test_live_bridge_missing_body_message(self) -> None:
+        msg = bridge_message_from_record({"t": 1.23456, "ok": False})
+        self.assertEqual(set(msg.keys()), {"t", "ok", "world", "vis"})
+        self.assertFalse(msg["ok"])
+        self.assertEqual(msg["world"], [])
+        self.assertEqual(msg["vis"], [])
+        self.assertAlmostEqual(msg["t"], 1.2346, places=4)
+        self.assertEqual(set(make_missing_bridge_message(0.5).keys()), {"t", "ok", "world", "vis"})
+
+    def test_live_bridge_message_from_record_roundtrip(self) -> None:
+        msg = bridge_message_from_record(make_synthetic_frame(0.5))
+        self.assertTrue(msg["ok"])
+        self.assertEqual(len(msg["world"]), 33)
+        self.assertEqual(len(msg["vis"]), 33)
 
 
 if __name__ == "__main__":
