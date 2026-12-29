@@ -67,6 +67,21 @@ def make_bridge_message(
     }
 
 
+def make_missing_bridge_message(t: float) -> dict[str, Any]:
+    """Bridge frame with no pose (ok=False); world/vis empty per BridgeMessageDto defaults."""
+    return {"t": round(float(t), 4), "ok": False, "world": [], "vis": []}
+
+
+def bridge_message_from_record(rec: dict[str, Any]) -> dict[str, Any]:
+    """Normalizes a record_clip frame ({t, ok, world, vis}) into a Sensor Bridge message."""
+    t = rec.get("t", 0.0)
+    world = rec.get("world") or []
+    vis = rec.get("vis") or []
+    if not rec.get("ok") or len(world) != 33 or len(vis) != 33:
+        return make_missing_bridge_message(t)
+    return make_bridge_message(t, world, vis, ok=True)
+
+
 def make_recorded_clip(
     pose: str,
     label: str,

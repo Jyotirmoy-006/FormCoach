@@ -126,4 +126,120 @@ public class PoseEngineTests
         Assert.Equal(PoseSide.Left, engine.DetectActiveSide(tLeft, "tree"));
         Assert.Equal(PoseSide.Right, engine.DetectActiveSide(tRight, "tree"));
     }
+
+    private static PoseFrame Squat(float depth, float t, float torsoLeanDeg = 16f) =>
+        SimulatorPoseInputSource.BuildFrame(new SimulatorSettings
+        {
+            Pose = "squat",
+            SquatDepth = depth,
+            SquatTorsoLeanDeg = torsoLeanDeg
+        }, t);
+
+    [Fact]
+    public void SquatDepth_IsNeutralUntilBottom_ThenJudged()
+    {
+        var rule = LoadRule("squat.json");
+        var engine = new PoseEngine(1.0f);
+
+        engine.Evaluate(Squat(0f, 0f), rule, true);                        // standing
+        var goingDown = engine.Evaluate(Squat(0.45f, 0.3f), rule, true);   // shallow, still descending
+
+        Assert.Equal(SquatPhase.GoingDown, goingDown.SquatPhase);
+        var depthDown = goingDown.Evaluations.First(e => e.CheckId == "squat_knee_depth");
+        Assert.Equal(JointStatus.Green, depthDown.Status);                 // must not flash red mid-descent
+        Assert.Null(depthDown.Tip);
+
+        var bottom = engine.Evaluate(Squat(0.96f, 0.6f), rule, true);      // good depth at Bottom
+        Assert.Equal(SquatPhase.Bottom, bottom.SquatPhase);
+        Assert.Equal(JointStatus.Green, bottom.Evaluations.First(e => e.CheckId == "squat_knee_depth").Status);
+    }
+
+    [Fact]
+    public void SquatDepth_ShallowBottom_IsRed()
+    {
+        var rule = LoadRule("squat.json");
+        var engine = new PoseEngine(1.0f);
+
+        engine.Evaluate(Squat(0f, 0f), rule, true);
+        engine.Evaluate(Squat(0.6f, 0.3f), rule, true);              // -> GoingDown
+        engine.Evaluate(Squat(0.6f, 0.6f), rule, true);              // -> Bottom, debounce pending
+        var judged = engine.Evaluate(Squat(0.6f, 0.9f), rule, true); // debounce commits
+
+        Assert.Equal(SquatPhase.Bottom, judged.SquatPhase);
+        Assert.Equal(JointStatus.Red, judged.Evaluations.First(e => e.CheckId == "squat_knee_depth").Status);
+    }
+
+    [Fact]
+    public void SquatDepth_CheckFixed_FiresWhenRisingFromShallowBottom()
+    {
+        var rule = LoadRule("squat.json");
+        var engine = new PoseEngine(1.0f);
+
+        engine.Evaluate(Squat(0f, 0f), rule, true);
+        engine.Evaluate(Squat(0.6f, 0.3f), rule, true);
+        engine.Evaluate(Squat(0.6f, 0.6f), rule, true);
+        var red = engine.Evaluate(Squat(0.6f, 0.9f), rule, true);
+        Assert.Equal(JointStatus.Red, red.Evaluations.First(e => e.CheckId == "squat_knee_depth").Status);
+
+        var rising = engine.Evaluate(Squat(0.3f, 1.2f), rule, true); // leaves Bottom -> neutral again
+        Assert.Contains(rising.Events, e => e.Kind == PoseEventKind.CheckFixed && e.CheckId == "squat_knee_depth");
+    }
+
+    [Fact]
+    public void SquatRepEvents_RepCompleted_FiresOnStandingUp()
+    {
+        var rule = LoadRule("squat.json");
+        var engine = new PoseEngine(1.0f);
+        float[] depths = { 0f, 0.35f, 0.72f, 0.96f, 0.90f, 0.62f, 0.25f, 0f };
+
+        bool sawRepEvent = false;
+        PoseEvaluation? last = null;
+        for (int i = 0; i < depths.Length; i++)
+        {
+            last = engine.Evaluate(Squat(depths[i], i * 0.4f), rule, true);
+            if (last.Events.Any(e => e.Kind == PoseEventKind.RepCompleted)) sawRepEvent = true;
+        }
+
+        Assert.True(sawRepEvent);
+        Assert.Equal(1, last!.RepCount);
+    }
+
+    [Fact]
+    public void WorstMoment_RetainsSessionWorst_AcrossReps()
+    {
+        var rule = LoadRule("squat.json");
+        var engine = new PoseEngine(1.0f);
+
+        // Rep 1: shallow bottom (red depth) -> low score, becomes the session worst.
+        float[] bad = { 0f, 0.30f, 0.55f, 0.62f, 0.62f, 0.30f, 0f };
+        PoseEvaluation? last = null;
+        for (int i = 0; i < bad.Length; i++)
+            last = engine.Evaluate(Squat(bad[i], i * 0.25f), rule, true);
+
+        Assert.NotNull(last!.WorstMoment);
+        int badScore = last.WorstMoment!.Score;
+        Assert.True(badScore < 90, $"expected a low worst score, got {badScore}");
+
+        // Rep 2: good depth -> higher score; session worst must NOT be overwritten.
+        float[] good = { 0f, 0.35f, 0.72f, 0.96f, 0.96f, 0.80f, 0.40f, 0f };
+        float t0 = bad.Length * 0.25f;
+        for (int i = 0; i < good.Length; i++)
+            last = engine.Evaluate(Squat(good[i], t0 + i * 0.25f), rule, true);
+
+        Assert.NotNull(last.WorstMoment);
+        Assert.Equal(badScore, last.WorstMoment!.Score);
+        Assert.Equal(1, last.WorstMoment.RepNumber);
+    }
+
+    [Fact]
+    public void GhostPose_HipMidpointAlignsToLiveHips()
+    {
+        var frame = Squat(0.8f, 0f, 20f);
+        var ghost = PoseMath.BuildPersonalGhost(frame, "squat", PoseSide.None, new CalibratedBones(), 0.94f);
+
+        Vector3 liveHip = (frame[CoreJoint.LeftHip].Position + frame[CoreJoint.RightHip].Position) * 0.5f;
+        Vector3 ghostHip = (ghost[(int)CoreJoint.LeftHip] + ghost[(int)CoreJoint.RightHip]) * 0.5f;
+
+        Assert.True(Vector3.Distance(liveHip, ghostHip) < 1e-3f);
+    }
 }
