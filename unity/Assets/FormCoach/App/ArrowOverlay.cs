@@ -33,7 +33,10 @@ namespace FormCoach.App
         void Build()
         {
             _mpb = new MaterialPropertyBlock();
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+            var shader = Shader.Find("Universal Render Pipeline/Unlit")
+                ?? Shader.Find("Unlit/Color")
+                ?? Shader.Find("Sprites/Default")
+                ?? Shader.Find("Standard");
             var mat = new Material(shader);
 
             var go = new GameObject("ArrowMesh");
@@ -92,7 +95,7 @@ namespace FormCoach.App
             const float headR = 0.036f;
             float shaftLen = BaseLength * 0.62f;
 
-            var verts = new Vector3[sides * 4 + 2];
+            var verts = new Vector3[sides * 3 + 2];
             var tris = new int[sides * 12];
 
             // Ring 0 (y=0, shaftR), Ring 1 (y=shaftLen, shaftR),
@@ -104,10 +107,9 @@ namespace FormCoach.App
                 verts[i] = new Vector3(c * shaftR, 0f, s * shaftR);
                 verts[sides + i] = new Vector3(c * shaftR, shaftLen, s * shaftR);
                 verts[sides * 2 + i] = new Vector3(c * headR, shaftLen, s * headR);
-                verts[sides * 3 + i] = new Vector3(c * shaftR, 0f, s * shaftR); // bottom cap ring
             }
-            int tipIdx = sides * 4;
-            int botCenterIdx = sides * 4 + 1;
+            int tipIdx = sides * 3;
+            int botCenterIdx = sides * 3 + 1;
             verts[tipIdx] = new Vector3(0f, BaseLength, 0f);
             verts[botCenterIdx] = Vector3.zero;
 
