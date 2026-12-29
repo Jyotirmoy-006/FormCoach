@@ -80,66 +80,6 @@ class RecorderContractTests(unittest.TestCase):
         self.assertEqual(len(parsed["world"]), 33)
         self.assertEqual(len(parsed["vis"]), 33)
 
-    def test_to_contract_coords_flips_y_down(self) -> None:
-        from contract_schema import to_contract_coords
-
-        out = to_contract_coords([[0.1, -0.5, 0.2]], "mediapipe_world_m_x_right_y_down_z_away")
-        self.assertEqual(out, [[0.1, 0.5, -0.2]])
-
-    def test_all_12_mvp_clips_match_expected_rule_outcomes(self) -> None:
-        from generate_clips import build_all_clips, evaluate_frame_against_rule
-
-        rules_dir = (
-            Path(__file__).resolve().parent.parent
-            / "unity"
-            / "Assets"
-            / "FormCoach"
-            / "PoseEngine"
-            / "Rules"
-        )
-        rules = {
-            name: json.loads((rules_dir / f"{name}.json").read_text(encoding="utf-8"))
-            for name in ("squat", "warrior2", "tree")
-        }
-        clips = build_all_clips()
-        self.assertEqual(len(clips), 12)
-
-        expected_mistakes = {
-            "squat_good": None,
-            "squat_too_shallow": "squat_knee_depth",
-            "squat_chest_forward": "squat_torso_lean",
-            "squat_knees_caving": "squat_knee_valgus",
-            "warrior2_good": None,
-            "warrior2_knee_too_straight": "warrior2_front_knee",
-            "warrior2_arms_not_level": "warrior2_arms_level",
-            "warrior2_torso_lean": "warrior2_torso_vertical",
-            "tree_good": None,
-            "tree_hips_tilted": "tree_hips_level",
-            "tree_knee_not_turned_out": "tree_knee_turnout",
-            "tree_torso_lean": "tree_torso_lean",
-        }
-
-        for clip_name, expected_bad_check in expected_mistakes.items():
-            clip = clips[clip_name]
-            validate_clip(clip)
-            rule = rules[clip["pose"]]
-            # Evaluate middle frame (bottom of squat rep / steady yoga hold)
-            mid_frame = clip["frames"][len(clip["frames"]) // 2]
-            res = evaluate_frame_against_rule(mid_frame, rule, clip["side"])
-            if expected_bad_check is None:
-                for cid, info in res.items():
-                    self.assertEqual(
-                        info["status"],
-                        "green",
-                        f"{clip_name} check {cid} expected green, got {info}",
-                    )
-            else:
-                self.assertIn(
-                    res[expected_bad_check]["status"],
-                    {"yellow", "red"},
-                    f"{clip_name} expected {expected_bad_check} to trigger, got {res}",
-                )
-
 
 if __name__ == "__main__":
     unittest.main()

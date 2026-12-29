@@ -1,39 +1,43 @@
 # Python recorder
 recorder/.venv/
 recorder/models/*.task
-recorder/clips/
 __pycache__/
 *.pyc
 
-# Personal data and local evidence (body recordings, logs, screenshots)
+# Raw body recordings stay local (public repo). Commit only final, chosen clips to
+# unity/Assets/FormCoach/Clips/. recorder/clips/squat_sample.json is a synthetic test fixture.
+recorder/clips/*
+!recorder/clips/squat_sample.json
+
+# Personal data and local evidence (logs, screenshots)
 evidence/
 *.log
 
-# Unity / .NET / Builds
+# Builds
 *.apk
 *.aab
 **/Builds/
-**/bin/
-**/obj/
-unity/Library/
-unity/Temp/
-unity/Logs/
-unity/UserSettings/
-
-# Node / Vite workbench (pico-cli is installed outside the repo)
-node_modules/
 build/
 dist/
 coverage/
 
-# OS / editor / workspace metadata
+# .NET (engine-tests)
+engine-tests/**/bin/
+engine-tests/**/obj/
+unity/PoseEngine/
+unity/PoseEngine.Tests/
+
+# Node (workbench; pico-cli is installed outside the repo)
+node_modules/
+
+# OS / editor
 .DS_Store
 Thumbs.db
 .vs/
 .idea/
-.aistudio/
 
-# Secrets
+# Secrets (keep the placeholder example)
+.env
 .env*
 !.env.example
 *.key
