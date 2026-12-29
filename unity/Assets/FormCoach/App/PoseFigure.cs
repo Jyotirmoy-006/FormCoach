@@ -44,7 +44,6 @@ namespace FormCoach.App
         Transform[] _joints;
         Transform[] _bones;
         Renderer[] _jointRenderers;
-        Renderer[] _boneRenderers;
         MaterialPropertyBlock _mpb;
         bool _builtGhost;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -90,7 +89,6 @@ namespace FormCoach.App
                 _jointRenderers[i] = rend;
             }
             _bones = new Transform[Bones.Length];
-            _boneRenderers = new Renderer[Bones.Length];
             for (int i = 0; i < Bones.Length; i++)
             {
                 var c = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -102,7 +100,6 @@ namespace FormCoach.App
                 if (isGhost) rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 SetColor(rend, isGhost ? GhostBoneColor : BoneColor);
                 _bones[i] = c.transform;
-                _boneRenderers[i] = rend;
             }
             boneRadius = br;
         }
