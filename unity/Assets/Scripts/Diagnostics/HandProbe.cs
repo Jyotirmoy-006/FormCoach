@@ -22,8 +22,18 @@ namespace FormCoach.Diagnostics
         HandJointLocations _joints = new HandJointLocations();
         HandAimState _aim = new HandAimState();
 
+        // Off by default in release builds so PokeTestCube is not spawned.
+        // Enable with: adb shell touch /sdcard/Android/data/com.formcoach.app/files/handprobe
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() => new GameObject("HandProbe").AddComponent<HandProbe>();
+        static void Boot()
+        {
+            if (!System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "handprobe")))
+            {
+                Debug.Log($"{Tag} disabled (no handprobe flag file)");
+                return;
+            }
+            new GameObject("HandProbe").AddComponent<HandProbe>();
+        }
 
         void Start()
         {

@@ -2,7 +2,8 @@
     "name": "FormCoach.App",
     "rootNamespace": "FormCoach.App",
     "references": [
-        "FormCoach.PoseEngine"
+        "FormCoach.PoseEngine",
+        "ByteDance.PICO.XR"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

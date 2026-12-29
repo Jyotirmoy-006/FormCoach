@@ -22,8 +22,18 @@ namespace FormCoach.Diagnostics
         long _bytes;
         float _nextLog;
 
+        // Off by default in release builds so TCP port 7777 is not bound by the Phase 1 probe.
+        // Enable with: adb shell touch /sdcard/Android/data/com.formcoach.app/files/bridgeprobe
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() => new GameObject("BridgeProbe").AddComponent<BridgeProbe>();
+        static void Boot()
+        {
+            if (!System.IO.File.Exists(System.IO.Path.Combine(Application.persistentDataPath, "bridgeprobe")))
+            {
+                Debug.Log($"{Tag} disabled (no bridgeprobe flag file)");
+                return;
+            }
+            new GameObject("BridgeProbe").AddComponent<BridgeProbe>();
+        }
 
         void Start()
         {
