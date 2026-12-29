@@ -123,5 +123,141 @@ namespace FormCoach.PoseEngine
 
             return ClampProportions(acc);
         }
+
+        /// <summary>
+        /// Builds the Personal Ghost ("you, done right") using calibrated bone lengths
+        /// and aligns its hip midpoint directly onto the live user's hip midpoint.
+        /// </summary>
+        public static Vector3[] BuildPersonalGhost(
+            PoseFrame liveFrame,
+            string pose,
+            PoseSide side,
+            CalibratedBones bones,
+            float squatDepth = 0.92f)
+        {
+            var b = ClampProportions(bones ?? new CalibratedBones());
+            var ghost = new Vector3[PoseFrame.CoreJointCount];
+            float halfHip = b.HipWidth * 0.5f;
+            float halfSh = b.ShoulderWidth * 0.5f;
+
+            void Set(CoreJoint j, Vector3 p) => ghost[(int)j] = p;
+
+            if (pose == "warrior2")
+            {
+                int dir = side == PoseSide.Left ? 1 : -1;
+                float kneeDeg = 95f;
+                float flexRad = (180f - kneeDeg) * DegToRad;
+                float kneeY = 0.06f + b.Shin;
+                float hipY = kneeY + MathF.Cos(flexRad) * b.Thigh;
+                float kneeX = dir * (halfHip + MathF.Sin(flexRad) * b.Thigh);
+                float shY = hipY + b.TorsoLength;
+
+                Set(CoreJoint.LeftHip, new Vector3(halfHip, hipY, 0f));
+                Set(CoreJoint.RightHip, new Vector3(-halfHip, hipY, 0f));
+                Set(CoreJoint.LeftShoulder, new Vector3(halfSh, shY, 0f));
+                Set(CoreJoint.RightShoulder, new Vector3(-halfSh, shY, 0f));
+                Set(CoreJoint.Nose, new Vector3(0f, shY + b.HeadOffset, 0.03f));
+                Set(CoreJoint.LeftElbow, new Vector3(halfSh + b.UpperArm, shY, 0f));
+                Set(CoreJoint.LeftWrist, new Vector3(halfSh + b.UpperArm + b.Forearm, shY, 0f));
+                Set(CoreJoint.RightElbow, new Vector3(-halfSh - b.UpperArm, shY, 0f));
+                Set(CoreJoint.RightWrist, new Vector3(-halfSh - b.UpperArm - b.Forearm, shY, 0f));
+
+                if (dir == 1)
+                {
+                    Set(CoreJoint.LeftKnee, new Vector3(kneeX, kneeY, 0.04f));
+                    Set(CoreJoint.LeftAnkle, new Vector3(kneeX, 0.06f, 0.04f));
+                    Set(CoreJoint.RightKnee, new Vector3(-0.40f, (hipY + 0.06f) * 0.5f, 0f));
+                    Set(CoreJoint.RightAnkle, new Vector3(-0.65f, 0.06f, 0f));
+                }
+                else
+                {
+                    Set(CoreJoint.RightKnee, new Vector3(kneeX, kneeY, 0.04f));
+                    Set(CoreJoint.RightAnkle, new Vector3(kneeX, 0.06f, 0.04f));
+                    Set(CoreJoint.LeftKnee, new Vector3(0.40f, (hipY + 0.06f) * 0.5f, 0f));
+                    Set(CoreJoint.LeftAnkle, new Vector3(0.65f, 0.06f, 0f));
+                }
+                Set(CoreJoint.LeftHeel, ghost[(int)CoreJoint.LeftAnkle] - new Vector3(0f, 0.03f, 0.04f));
+                Set(CoreJoint.RightHeel, ghost[(int)CoreJoint.RightAnkle] - new Vector3(0f, 0.03f, 0.04f));
+                Set(CoreJoint.LeftFootIndex, ghost[(int)CoreJoint.LeftAnkle] + new Vector3(0f, -0.04f, 0.12f));
+                Set(CoreJoint.RightFootIndex, ghost[(int)CoreJoint.RightAnkle] + new Vector3(0f, -0.04f, 0.12f));
+            }
+            else if (pose == "tree")
+            {
+                int dir = side == PoseSide.Left ? 1 : -1;
+                float hipY = 0.06f + b.Shin + b.Thigh;
+                float shY = hipY + b.TorsoLength;
+                float rad = 76f * DegToRad;
+
+                Set(CoreJoint.LeftHip, new Vector3(halfHip, hipY, 0f));
+                Set(CoreJoint.RightHip, new Vector3(-halfHip, hipY, 0f));
+                Set(CoreJoint.LeftShoulder, new Vector3(halfSh, shY, 0f));
+                Set(CoreJoint.RightShoulder, new Vector3(-halfSh, shY, 0f));
+                Set(CoreJoint.Nose, new Vector3(0f, shY + b.HeadOffset, 0.03f));
+                Set(CoreJoint.LeftElbow, new Vector3(halfSh, shY - b.UpperArm, 0.10f));
+                Set(CoreJoint.RightElbow, new Vector3(-halfSh, shY - b.UpperArm, 0.10f));
+                Set(CoreJoint.LeftWrist, new Vector3(0.03f, shY - b.UpperArm * 0.5f, 0.25f));
+                Set(CoreJoint.RightWrist, new Vector3(-0.03f, shY - b.UpperArm * 0.5f, 0.25f));
+
+                var standingKnee = dir == 1 ? CoreJoint.RightKnee : CoreJoint.LeftKnee;
+                var standingAnkle = dir == 1 ? CoreJoint.RightAnkle : CoreJoint.LeftAnkle;
+                var raisedKnee = dir == 1 ? CoreJoint.LeftKnee : CoreJoint.RightKnee;
+                var raisedAnkle = dir == 1 ? CoreJoint.LeftAnkle : CoreJoint.RightAnkle;
+
+                Set(standingKnee, new Vector3(-dir * halfHip, 0.06f + b.Shin, 0f));
+                Set(standingAnkle, new Vector3(-dir * halfHip, 0.06f, 0f));
+                Set(raisedKnee, new Vector3(dir * (halfHip + MathF.Sin(rad) * b.Thigh * 0.9f), hipY - 0.10f, MathF.Cos(rad) * b.Thigh * 0.9f));
+                Set(raisedAnkle, new Vector3(-dir * 0.06f, hipY - b.Thigh * 0.72f, 0.02f));
+                Set(CoreJoint.LeftHeel, ghost[(int)CoreJoint.LeftAnkle]);
+                Set(CoreJoint.RightHeel, ghost[(int)CoreJoint.RightAnkle]);
+                Set(CoreJoint.LeftFootIndex, ghost[(int)CoreJoint.LeftAnkle] + new Vector3(0f, -0.02f, 0.08f));
+                Set(CoreJoint.RightFootIndex, ghost[(int)CoreJoint.RightAnkle] + new Vector3(0f, -0.02f, 0.08f));
+            }
+            else
+            {
+                float d = Math.Clamp(squatDepth, 0f, 1f);
+                float hRad = (2f + 66f * d) * DegToRad;
+                float sRad = (18f * d) * DegToRad;
+                float tRad = (3f + 22f * d) * DegToRad;
+                float stanceHalf = halfHip + 0.05f;
+
+                float ankleY = 0.06f;
+                float kneeY = ankleY + MathF.Cos(sRad) * b.Shin;
+                float kneeZ = MathF.Sin(sRad) * b.Shin;
+                float hipY = kneeY + MathF.Cos(hRad) * b.Thigh;
+                float hipZ = kneeZ - MathF.Sin(hRad) * b.Thigh;
+                float shY = hipY + MathF.Cos(tRad) * b.TorsoLength;
+                float shZ = hipZ + MathF.Sin(tRad) * b.TorsoLength;
+
+                Set(CoreJoint.LeftHip, new Vector3(halfHip, hipY, hipZ));
+                Set(CoreJoint.RightHip, new Vector3(-halfHip, hipY, hipZ));
+                Set(CoreJoint.LeftShoulder, new Vector3(halfSh, shY, shZ));
+                Set(CoreJoint.RightShoulder, new Vector3(-halfSh, shY, shZ));
+                Set(CoreJoint.Nose, new Vector3(0f, shY + b.HeadOffset, shZ + 0.02f));
+                Set(CoreJoint.LeftElbow, new Vector3(halfSh, shY - 0.1f, shZ + b.UpperArm));
+                Set(CoreJoint.RightElbow, new Vector3(-halfSh, shY - 0.1f, shZ + b.UpperArm));
+                Set(CoreJoint.LeftWrist, new Vector3(halfSh, shY - 0.1f, shZ + b.UpperArm + b.Forearm));
+                Set(CoreJoint.RightWrist, new Vector3(-halfSh, shY - 0.1f, shZ + b.UpperArm + b.Forearm));
+                Set(CoreJoint.LeftKnee, new Vector3(stanceHalf, kneeY, kneeZ));
+                Set(CoreJoint.RightKnee, new Vector3(-stanceHalf, kneeY, kneeZ));
+                Set(CoreJoint.LeftAnkle, new Vector3(stanceHalf, ankleY, 0f));
+                Set(CoreJoint.RightAnkle, new Vector3(-stanceHalf, ankleY, 0f));
+                Set(CoreJoint.LeftHeel, new Vector3(stanceHalf, 0.025f, -0.05f));
+                Set(CoreJoint.RightHeel, new Vector3(-stanceHalf, 0.025f, -0.05f));
+                Set(CoreJoint.LeftFootIndex, new Vector3(stanceHalf, 0.015f, Math.Max(0.13f, b.Foot * 0.55f)));
+                Set(CoreJoint.RightFootIndex, new Vector3(-stanceHalf, 0.015f, Math.Max(0.13f, b.Foot * 0.55f)));
+            }
+
+            if (liveFrame != null)
+            {
+                Vector3 liveHip = Midpoint(liveFrame[CoreJoint.LeftHip].Position, liveFrame[CoreJoint.RightHip].Position);
+                Vector3 ghostHip = Midpoint(ghost[(int)CoreJoint.LeftHip], ghost[(int)CoreJoint.RightHip]);
+                Vector3 offset = liveHip - ghostHip;
+                for (int i = 0; i < ghost.Length; i++)
+                {
+                    ghost[i] += offset;
+                }
+            }
+            return ghost;
+        }
     }
 }
