@@ -261,6 +261,23 @@ namespace FormCoach.PoseEngine
         public IReadOnlyList<JointEvaluation> Evaluations { get; init; } = Array.Empty<JointEvaluation>();
         public JointEvaluation? ActiveTip { get; init; }
         public int? RepNumber { get; init; }
+        public Vector3[] GhostPose { get; init; } = new Vector3[PoseFrame.CoreJointCount];
+    }
+
+    public enum PoseEventKind
+    {
+        RepCompleted = 0,
+        CheckFixed = 1,
+        NeedVisibility = 2
+    }
+
+    public sealed class PoseEvent
+    {
+        public PoseEventKind Kind { get; init; }
+        public string Message { get; init; } = string.Empty;
+        public string? CheckId { get; init; }
+        public CoreJoint? Joint { get; init; }
+        public float TimestampSeconds { get; init; }
     }
 
     public sealed class PoseEvaluation
@@ -276,6 +293,8 @@ namespace FormCoach.PoseEngine
         public JointEvaluation? ActiveTip { get; init; }
         public WorstMomentSnapshot? WorstMoment { get; init; }
         public int LowConfidenceCount { get; init; }
+        public Vector3[] GhostPose { get; init; } = new Vector3[PoseFrame.CoreJointCount];
+        public IReadOnlyList<PoseEvent> Events { get; init; } = Array.Empty<PoseEvent>();
     }
 
     /// <summary>Maps MediaPipe Pose Landmarker (33 landmarks) into the 17 core joints.</summary>

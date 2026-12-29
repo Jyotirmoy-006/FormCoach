@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bridge_test import make_synthetic_frame
+from bridge_test import make_probe_frame, make_synthetic_frame
 from contract_schema import (
     MEDIAPIPE_JOINTS,
     encode_ndjson,
@@ -54,7 +54,15 @@ class RecorderContractTests(unittest.TestCase):
         self.assertAlmostEqual(deg, 90.0, places=2)
 
     def test_teach_mode_generates_rule_from_three_reps(self) -> None:
-        rule_path = Path(__file__).resolve().parent.parent / "unity" / "Assets" / "FormCoach" / "PoseEngine" / "Rules" / "squat.json"
+        rule_path = (
+            Path(__file__).resolve().parent.parent
+            / "unity"
+            / "Assets"
+            / "FormCoach"
+            / "PoseEngine"
+            / "Rules"
+            / "squat.json"
+        )
         base_rule = json.loads(rule_path.read_text(encoding="utf-8"))
         peaks = [make_synthetic_frame(1.55), make_synthetic_frame(1.57), make_synthetic_frame(1.59)]
         taught = synthesize_teach_mode_rule(base_rule, peaks)
@@ -62,6 +70,15 @@ class RecorderContractTests(unittest.TestCase):
         depth = next(c for c in taught["checks"] if c["id"] == "squat_knee_depth")
         self.assertLess(depth["targetMin"], depth["targetMax"])
         self.assertGreaterEqual(depth["margin"], 7.0)
+
+    def test_bridge_probe_frame_format(self) -> None:
+        raw = make_probe_frame(12.345678)
+        parsed = json.loads(raw)
+        self.assertEqual(set(parsed.keys()), {"ts", "ok", "world", "vis"})
+        self.assertTrue(parsed["ok"])
+        self.assertAlmostEqual(parsed["ts"], 12.345678, places=6)
+        self.assertEqual(len(parsed["world"]), 33)
+        self.assertEqual(len(parsed["vis"]), 33)
 
 
 if __name__ == "__main__":

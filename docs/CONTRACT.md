@@ -100,6 +100,22 @@ public enum CoreJoint
     RightFootIndex = 16
 }
 
+public enum PoseEventKind
+{
+    RepCompleted = 0,
+    CheckFixed = 1,
+    NeedVisibility = 2
+}
+
+public sealed class PoseEvent
+{
+    public PoseEventKind Kind { get; init; }
+    public string Message { get; init; } = string.Empty;
+    public string? CheckId { get; init; }
+    public CoreJoint? Joint { get; init; }
+    public float TimestampSeconds { get; init; }
+}
+
 public readonly struct JointSample
 {
     public System.Numerics.Vector3 Position { get; }
@@ -111,6 +127,13 @@ public sealed class PoseFrame
     public float TimestampSeconds { get; }
     public bool IsValid { get; }
     public JointSample[] Joints { get; } // Length 17 (indexed by (int)CoreJoint)
+}
+
+public sealed class PoseEvaluation
+{
+    public System.Numerics.Vector3[] GhostPose { get; init; } // Length 17, aligned to live hips
+    public System.Collections.Generic.IReadOnlyList<PoseEvent> Events { get; init; }
+    // ...Pose, Score, RepCount, SquatPhase, DetectedSide, JointStatuses, Evaluations, ActiveTip, WorstMoment
 }
 ```
 
