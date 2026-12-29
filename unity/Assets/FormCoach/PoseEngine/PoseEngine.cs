@@ -22,7 +22,7 @@ namespace FormCoach.PoseEngine
         private SquatPhase _squatPhase = SquatPhase.Standing;
         private int _repCount;
         private float _minKneeInRep = 180f;
-        private int _worstInRepScore = 101;
+        private int _sessionWorstScore = 101;
         private WorstMomentSnapshot? _worstSnapshot;
         private readonly Dictionary<string, JointStatus> _previousCheckStatus = new();
         private float _lastVisibilityEventTime = -10f;
@@ -48,7 +48,7 @@ namespace FormCoach.PoseEngine
             _squatPhase = SquatPhase.Standing;
             _repCount = 0;
             _minKneeInRep = 180f;
-            _worstInRepScore = 101;
+            _sessionWorstScore = 101;
             _worstSnapshot = null;
         }
 
@@ -97,79 +97,8 @@ namespace FormCoach.PoseEngine
                 }
             }
 
-            var evals = new List<JointEvaluation>(rule.Checks.Length);
-
-            foreach (var check in rule.Checks)
-            {
-                var resolvedJoints = check.Joints
-                    .Select(name => ResolveJoint(Enum.Parse<CoreJoint>(name), check.SideBound, side))
-                    .ToArray();
-                var anchor = ResolveJoint(Enum.Parse<CoreJoint>(check.AnchorJoint), check.SideBound, side);
-
-                bool occluded = resolvedJoints.Any(j => frame[j].Confidence < rule.ConfidenceThreshold);
-                if (occluded)
-                {
-                    var status = ApplyDebounce(check.Id, JointStatus.LowConfidence, t, 0.05f);
-                    jointStatuses[(int)anchor] = JointStatus.LowConfidence;
-                    evals.Add(new JointEvaluation
-                    {
-                        CheckId = check.Id,
-                        Label = check.Label,
-                        AnchorJoint = anchor,
-                        Joints = resolvedJoints,
-                        MeasuredDeg = 0f,
-                        TargetMin = check.TargetMin,
-                        TargetMax = check.TargetMax,
-                        Margin = check.Margin,
-                        RawStatus = JointStatus.LowConfidence,
-                        Status = status,
-                        Priority = check.Priority,
-                        DeviationDeg = 0f,
-                        Side = side
-                    });
-                    continue;
-                }
-
-                float measured = MeasureMetric(check, frame, resolvedJoints, side);
-                var (rawStatus, deviation, isLow) = ComputeStatus(measured, check.TargetMin, check.TargetMax, check.Margin);
-                var debounced = ApplyDebounce(check.Id, rawStatus, t, rule.HoldDebounceSeconds);
-
-                var existingColor = jointStatuses[(int)anchor];
-                if (debounced == JointStatus.Red || (debounced == JointStatus.Yellow && existingColor != JointStatus.Red))
-                    jointStatuses[(int)anchor] = debounced;
-
-                Vector3? arrow = null;
-                if (debounced != JointStatus.Green)
-                {
-                    var arr = isLow ? check.ArrowDirectionLow : check.ArrowDirectionHigh;
-                    float ax = arr.Length > 0 ? arr[0] : 0f;
-                    float ay = arr.Length > 1 ? arr[1] : 0f;
-                    float az = arr.Length > 2 ? arr[2] : 0f;
-                    if (check.SideBound == "active" && side == PoseSide.Left) ax = -ax;
-                    arrow = new Vector3(ax, ay, az);
-                }
-
-                evals.Add(new JointEvaluation
-                {
-                    CheckId = check.Id,
-                    Label = check.Label,
-                    AnchorJoint = anchor,
-                    Joints = resolvedJoints,
-                    MeasuredDeg = measured,
-                    TargetMin = check.TargetMin,
-                    TargetMax = check.TargetMax,
-                    Margin = check.Margin,
-                    RawStatus = rawStatus,
-                    Status = debounced,
-                    Priority = check.Priority,
-                    DeviationDeg = deviation,
-                    Tip = debounced == JointStatus.Green ? null : (isLow ? check.TipLow : check.TipHigh),
-                    ArrowDirection = arrow,
-                    Side = side
-                });
-            }
-
-            // Squat rep state machine: Standing -> GoingDown -> Bottom -> ComingUp
+            // Squat rep state machine: Standing -> GoingDown -> Bottom -> ComingUp.
+            // Runs before check evaluation so squat depth is judged against the current phase.
             float meanKnee = 0.5f * (
                 PoseMath.JointAngleDeg(frame[CoreJoint.LeftHip].Position, frame[CoreJoint.LeftKnee].Position, frame[CoreJoint.LeftAnkle].Position) +
                 PoseMath.JointAngleDeg(frame[CoreJoint.RightHip].Position, frame[CoreJoint.RightKnee].Position, frame[CoreJoint.RightAnkle].Position));
@@ -208,6 +137,85 @@ namespace FormCoach.PoseEngine
                         }
                         break;
                 }
+            }
+
+            var evals = new List<JointEvaluation>(rule.Checks.Length);
+
+            foreach (var check in rule.Checks)
+            {
+                var resolvedJoints = check.Joints
+                    .Select(name => ResolveJoint(Enum.Parse<CoreJoint>(name), check.SideBound, side))
+                    .ToArray();
+                var anchor = ResolveJoint(Enum.Parse<CoreJoint>(check.AnchorJoint), check.SideBound, side);
+
+                bool occluded = resolvedJoints.Any(j => frame[j].Confidence < rule.ConfidenceThreshold);
+                if (occluded)
+                {
+                    var status = ApplyDebounce(check.Id, JointStatus.LowConfidence, t, 0.05f);
+                    jointStatuses[(int)anchor] = JointStatus.LowConfidence;
+                    evals.Add(new JointEvaluation
+                    {
+                        CheckId = check.Id,
+                        Label = check.Label,
+                        AnchorJoint = anchor,
+                        Joints = resolvedJoints,
+                        MeasuredDeg = 0f,
+                        TargetMin = check.TargetMin,
+                        TargetMax = check.TargetMax,
+                        Margin = check.Margin,
+                        RawStatus = JointStatus.LowConfidence,
+                        Status = status,
+                        Priority = check.Priority,
+                        DeviationDeg = 0f,
+                        Side = side
+                    });
+                    continue;
+                }
+
+                float measured = MeasureMetric(check, frame, resolvedJoints, side);
+                var (rawStatus, deviation, isLow) = ComputeStatus(measured, check.TargetMin, check.TargetMax, check.Margin);
+                // Squat depth is only judged at the bottom of the rep; keep it neutral elsewhere
+                // so it doesn't flash red while descending or rising.
+                bool depthOffBottom = rule.Pose == "squat"
+                    && check.Id == "squat_knee_depth"
+                    && _squatPhase != SquatPhase.Bottom;
+                if (depthOffBottom) rawStatus = JointStatus.Green;
+                var debounced = ApplyDebounce(check.Id, rawStatus, t, rule.HoldDebounceSeconds);
+                if (depthOffBottom) debounced = JointStatus.Green;
+
+                var existingColor = jointStatuses[(int)anchor];
+                if (debounced == JointStatus.Red || (debounced == JointStatus.Yellow && existingColor != JointStatus.Red))
+                    jointStatuses[(int)anchor] = debounced;
+
+                Vector3? arrow = null;
+                if (debounced != JointStatus.Green)
+                {
+                    var arr = isLow ? check.ArrowDirectionLow : check.ArrowDirectionHigh;
+                    float ax = arr.Length > 0 ? arr[0] : 0f;
+                    float ay = arr.Length > 1 ? arr[1] : 0f;
+                    float az = arr.Length > 2 ? arr[2] : 0f;
+                    if (check.SideBound == "active" && side == PoseSide.Left) ax = -ax;
+                    arrow = new Vector3(ax, ay, az);
+                }
+
+                evals.Add(new JointEvaluation
+                {
+                    CheckId = check.Id,
+                    Label = check.Label,
+                    AnchorJoint = anchor,
+                    Joints = resolvedJoints,
+                    MeasuredDeg = measured,
+                    TargetMin = check.TargetMin,
+                    TargetMax = check.TargetMax,
+                    Margin = check.Margin,
+                    RawStatus = rawStatus,
+                    Status = debounced,
+                    Priority = check.Priority,
+                    DeviationDeg = deviation,
+                    Tip = debounced == JointStatus.Green ? null : (isLow ? check.TipLow : check.TipHigh),
+                    ArrowDirection = arrow,
+                    Side = side
+                });
             }
 
             var judged = evals.Where(e => e.Status != JointStatus.LowConfidence).ToList();
@@ -286,10 +294,10 @@ namespace FormCoach.PoseEngine
             float ghostDepth = rule.Pose == "squat" && _squatPhase == SquatPhase.Standing ? 0.0f : 0.94f;
             var ghostPose = PoseMath.BuildPersonalGhost(frame, rule.Pose, side, Bones, ghostDepth);
 
-            bool inEvalWindow = rule.Pose != "squat" || _squatPhase is SquatPhase.Bottom or SquatPhase.GoingDown;
-            if (inEvalWindow && activeTip is not null && score <= _worstInRepScore)
+            bool inEvalWindow = rule.Pose != "squat" || _squatPhase == SquatPhase.Bottom;
+            if (inEvalWindow && activeTip is not null && score <= _sessionWorstScore)
             {
-                _worstInRepScore = score;
+                _sessionWorstScore = score;
                 _worstSnapshot = new WorstMomentSnapshot
                 {
                     Frame = frame.Clone(),
@@ -305,7 +313,6 @@ namespace FormCoach.PoseEngine
 
             if (repCompleted)
             {
-                _worstInRepScore = 101;
                 _minKneeInRep = 180f;
             }
 
@@ -331,6 +338,8 @@ namespace FormCoach.PoseEngine
         {
             if (_smoothed is null || frame.TimestampSeconds < _smoothed.TimestampSeconds)
             {
+                // Clip looped back to the start; re-arm the visibility timer.
+                _lastVisibilityEventTime = -10f;
                 _smoothed = frame.Clone();
                 return _smoothed;
             }
